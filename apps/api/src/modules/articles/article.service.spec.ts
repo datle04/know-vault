@@ -1,34 +1,46 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
-import { ArticlesService } from '@/modules/articles/articles.service.js';
+import { ArticlesService } from './articles.service.js';
 import { PrismaService } from '../../infrastructure/persistence/prisma.service.js';
 import { ArticleProcessorService } from './article-processor.service.js';
+import { ARTICLE_REPOSITORY } from '../../domain/article/article.repository.js';
+import { Article } from '../../domain/article/article.entity.js';
+import { ArticleUrl } from '../../domain/article/article-url.vo.js';
+import { ArticleStatus } from '../../domain/article/article-status.vo.js';
 
-const mockArticle = {
-  id: 'article-id',
-  userId: 'user-id',
-  url: 'https://example.com/article',
-  urlHash: 'some-hash',
-  title: 'Test Article',
-  author: null,
-  siteName: null,
-  savedAt: new Date(),
-  status: 'PENDING',
-  wordCount: 100,
-  readingTimeMin: 1,
-  language: 'en',
-  processedAt: null,
+const makeArticle = (overrides: { userId?: string; id?: string } = {}) =>
+  Article.reconstitute({
+    id: overrides.id ?? 'article-id',
+    userId: overrides.userId ?? 'user-id',
+    url: ArticleUrl.create('https://example.com/article'),
+    title: 'Test Article',
+    author: null,
+    siteName: null,
+    publishedAt: null,
+    savedAt: new Date(),
+    content: 'full content',
+    contentHash: 'hash',
+    wordCount: 2,
+    readingTimeMin: 1,
+    language: 'en',
+    languageConfidence: null,
+    languageDetectedBy: null,
+    status: ArticleStatus.PENDING,
+    processedAt: null,
+    processingError: null,
+    aiCost: 0,
+  });
+
+const mockRepo = {
+  findById: vi.fn(),
+  findByUrlHash: vi.fn(),
+  save: vi.fn(),
+  delete: vi.fn(),
 };
 
 const mockPrisma = {
-  article: {
-    findUnique: vi.fn(),
-    findMany: vi.fn(),
-    create: vi.fn(),
-    count: vi.fn(),
-    delete: vi.fn(),
-  },
+  article: { findMany: vi.fn(), count: vi.fn() },
   $transaction: vi.fn(),
   $queryRaw: vi.fn(),
 };
@@ -42,12 +54,14 @@ describe('ArticlesService', () => {
 
   beforeEach(async () => {
     vi.resetAllMocks();
-
     mockProcessor.process.mockResolvedValue(undefined);
+    mockRepo.save.mockResolvedValue(undefined);
+    mockRepo.delete.mockResolvedValue(undefined);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ArticlesService,
+        { provide: ARTICLE_REPOSITORY, useValue: mockRepo },
         { provide: PrismaService, useValue: mockPrisma },
         { provide: ArticleProcessorService, useValue: mockProcessor },
       ],
@@ -63,62 +77,48 @@ describe('ArticlesService', () => {
       content: 'This is the article content with enough words to count.',
     };
 
-    it('creates and returns article', async () => {
-      mockPrisma.article.findUnique.mockResolvedValue(null);
-      mockPrisma.article.create.mockResolvedValue(mockArticle);
+    it('creates a new article and fires background processing', async () => {
+      mockRepo.findByUrlHash.mockResolvedValue(null);
 
       const result = await service.save(dto, 'user-id');
 
-      expect(mockPrisma.article.create).toHaveBeenCalledOnce();
-      expect(mockProcessor.process).toHaveBeenCalledWith(
-        mockArticle.id,
-        'user-id',
-      );
-      expect(result).toEqual(mockArticle);
+      expect(mockRepo.save).toHaveBeenCalledOnce();
+      expect(mockProcessor.process).toHaveBeenCalledWith(result.id, 'user-id');
+      expect(result.title).toBe('Test Article');
+      expect(result.status).toBe('PENDING');
+      expect(result.url).toBe(dto.url);
     });
 
-    it('throws ConflictException if URL already saved by user', async () => {
-      mockPrisma.article.findUnique.mockResolvedValue(mockArticle);
+    it('throws ConflictException if the URL was already saved by the user', async () => {
+      mockRepo.findByUrlHash.mockResolvedValue(makeArticle());
 
       await expect(service.save(dto, 'user-id')).rejects.toThrow(
         ConflictException,
       );
-      expect(mockPrisma.article.create).not.toHaveBeenCalled();
+      expect(mockRepo.save).not.toHaveBeenCalled();
     });
 
     it('computes wordCount from content', async () => {
-      mockPrisma.article.findUnique.mockResolvedValue(null);
-      mockPrisma.article.create.mockResolvedValue(mockArticle);
+      mockRepo.findByUrlHash.mockResolvedValue(null);
 
-      await service.save(
+      const result = await service.save(
         { ...dto, content: 'one two three four five' },
         'user-id',
       );
 
-      expect(mockPrisma.article.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ wordCount: 5 }),
-        }),
-      );
+      expect(result.wordCount).toBe(5);
     });
 
-    it('sets language to "en" by default', async () => {
-      mockPrisma.article.findUnique.mockResolvedValue(null);
-      mockPrisma.article.create.mockResolvedValue(mockArticle);
-
-      await service.save(dto, 'user-id');
-
-      expect(mockPrisma.article.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ language: 'en' }),
-        }),
-      );
+    it('defaults language to "en"', async () => {
+      mockRepo.findByUrlHash.mockResolvedValue(null);
+      const result = await service.save(dto, 'user-id');
+      expect(result.language).toBe('en');
     });
   });
 
   describe('findAll()', () => {
-    it('returns paginated articles withour search', async () => {
-      mockPrisma.$transaction.mockResolvedValue([[mockArticle], 1]);
+    it('returns paginated articles without search', async () => {
+      mockPrisma.$transaction.mockResolvedValue([[{ id: 'a' }], 1]);
 
       const result = await service.findAll('user-id', { page: 1, limit: 20 });
 
@@ -127,10 +127,10 @@ describe('ArticlesService', () => {
       expect(mockPrisma.$transaction).toHaveBeenCalledOnce();
     });
 
-    it('uses FTS search when search query provided', async () => {
+    it('uses FTS search when a search query is provided', async () => {
       mockPrisma.$queryRaw
-        .mockResolvedValueOnce([mockArticle]) // articles query
-        .mockResolvedValueOnce([{ count: BigInt(1) }]); // count query
+        .mockResolvedValueOnce([{ id: 'a' }])
+        .mockResolvedValueOnce([{ count: BigInt(1) }]);
 
       const result = await service.findAll('user-id', {
         search: 'typescript',
@@ -146,31 +146,24 @@ describe('ArticlesService', () => {
   });
 
   describe('findOne()', () => {
-    it('returns article when found and owned by user', async () => {
-      mockPrisma.article.findUnique.mockResolvedValue({
-        ...mockArticle,
-        content: 'full content',
-      });
+    it('returns article detail when found and owned by the user', async () => {
+      mockRepo.findById.mockResolvedValue(makeArticle());
 
       const result = await service.findOne('article-id', 'user-id');
 
-      expect(result).toBeDefined();
+      expect(result.id).toBe('article-id');
+      expect(result.content).toBe('full content');
     });
 
-    it('throws NotFoundException when article not found', async () => {
-      mockPrisma.article.findUnique.mockResolvedValue(null);
-
-      await expect(
-        service.findOne('nonexistent-id', 'user-id'),
-      ).rejects.toThrow(NotFoundException);
+    it('throws NotFoundException when not found', async () => {
+      mockRepo.findById.mockResolvedValue(null);
+      await expect(service.findOne('x', 'user-id')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
-    it('throws NotFoundException when article belongs to different user', async () => {
-      mockPrisma.article.findUnique.mockResolvedValue({
-        ...mockArticle,
-        userId: 'other-user-id',
-      });
-
+    it('throws NotFoundException when owned by another user', async () => {
+      mockRepo.findById.mockResolvedValue(makeArticle({ userId: 'other' }));
       await expect(service.findOne('article-id', 'user-id')).rejects.toThrow(
         NotFoundException,
       );
@@ -178,35 +171,28 @@ describe('ArticlesService', () => {
   });
 
   describe('delete()', () => {
-    it('deletes article when found and owned by user', async () => {
-      mockPrisma.article.findUnique.mockResolvedValue(mockArticle);
-      mockPrisma.article.delete.mockResolvedValue(mockArticle);
+    it('deletes when found and owned by the user', async () => {
+      mockRepo.findById.mockResolvedValue(makeArticle());
 
-      await expect(
-        service.delete('article-id', 'user-id'),
-      ).resolves.not.toThrow();
-      expect(mockPrisma.article.delete).toHaveBeenCalledOnce();
+      await service.delete('article-id', 'user-id');
+
+      expect(mockRepo.delete).toHaveBeenCalledWith('article-id');
     });
 
-    it('throws NotFoundException when article not found', async () => {
-      mockPrisma.article.findUnique.mockResolvedValue(null);
-
-      await expect(service.delete('nonexistent-id', 'user-id')).rejects.toThrow(
+    it('throws NotFoundException when not found', async () => {
+      mockRepo.findById.mockResolvedValue(null);
+      await expect(service.delete('x', 'user-id')).rejects.toThrow(
         NotFoundException,
       );
-      expect(mockPrisma.article.delete).not.toHaveBeenCalled();
+      expect(mockRepo.delete).not.toHaveBeenCalled();
     });
 
-    it('throws NotFoundException when article belongs to different user', async () => {
-      mockPrisma.article.findUnique.mockResolvedValue({
-        ...mockArticle,
-        userId: 'other-user-id',
-      });
-
+    it('throws NotFoundException when owned by another user', async () => {
+      mockRepo.findById.mockResolvedValue(makeArticle({ userId: 'other' }));
       await expect(service.delete('article-id', 'user-id')).rejects.toThrow(
         NotFoundException,
       );
-      expect(mockPrisma.article.delete).not.toHaveBeenCalled();
+      expect(mockRepo.delete).not.toHaveBeenCalled();
     });
   });
 });
