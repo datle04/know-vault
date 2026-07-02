@@ -1,11 +1,17 @@
 import {
   ConflictException,
+  Inject,
   Injectable,
-  NotFoundException,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
-import { createHash } from 'crypto';
+import { createId } from '@paralleldrive/cuid2';
 import { PrismaService } from '../../infrastructure/persistence/prisma.service.js';
+import {
+  ARTICLE_REPOSITORY,
+  IArticleRepository,
+} from '../../domain/article/article.repository.js';
+import { Article } from '../../domain/article/article.entity.js';
 import { ArticleUrl } from '../../domain/article/article-url.vo.js';
 import { SaveArticleDto } from './dto/save-article.dto.js';
 import { ListArticlesQueryDto } from './dto/list-articles-query.dto.js';
@@ -32,17 +38,20 @@ export class ArticlesService {
   private readonly logger = new Logger(ArticlesService.name);
 
   constructor(
+    @Inject(ARTICLE_REPOSITORY)
+    private readonly articles: IArticleRepository,
+    // Read-model queries only (list + FTS). Command side goes through the repo
     private readonly prisma: PrismaService,
     private readonly processor: ArticleProcessorService,
   ) {}
 
+  // Command side: repository + domain entity
+
   async save(dto: SaveArticleDto, userId: string) {
-    const articleUrl = ArticleUrl.create(dto.url);
+    const url = ArticleUrl.create(dto.url);
 
     // Dedup: same user + same URL => return existing
-    const existing = await this.prisma.article.findUnique({
-      where: { userId_urlHash: { userId, urlHash: articleUrl.hash } },
-    });
+    const existing = await this.articles.findByUrlHash(userId, url.hash);
 
     if (existing) {
       throw new ConflictException({
@@ -51,35 +60,47 @@ export class ArticlesService {
       });
     }
 
-    const contentHash = createHash('sha256').update(dto.content).digest('hex');
-    const wordCount = dto.content.trim().split(/\s+/).length;
-    const readingTimeMin = Math.max(1, Math.round(wordCount / 200));
-
-    const article = await this.prisma.article.create({
-      data: {
-        userId,
-        url: dto.url,
-        urlHash: articleUrl.hash,
-        title: dto.title,
-        author: dto.author ?? null,
-        siteName: dto.siteName ?? null,
-        content: dto.content,
-        contentHash,
-        wordCount,
-        readingTimeMin,
-        language: 'en',
-        status: 'PENDING',
-      },
-      select: this.articleSelect(),
+    const article = await Article.create({
+      id: createId(),
+      userId,
+      url,
+      title: dto.title,
+      content: dto.content,
+      author: dto.author,
+      siteName: dto.siteName,
     });
+
+    await this.articles.save(article);
 
     // Approach B (fire-and-forget)
     this.processor.process(article.id, userId).catch((err: unknown) => {
       this.logger.error(`Background processing failed for ${article.id}`, err);
     });
 
-    return article;
+    return this.toSummary(article);
   }
+
+  async findOne(id: string, userId: string) {
+    const article = await this.articles.findById(id);
+
+    if (!article || article.userId !== userId) {
+      throw new NotFoundException({ errorCode: 'ARTICLE_NOT_FOUND' });
+    }
+
+    return this.toDetail(article);
+  }
+
+  async delete(id: string, userId: string) {
+    const article = await this.articles.findById(id);
+
+    if (!article || article.userId !== userId) {
+      throw new NotFoundException({ errorCode: 'ARTICLE_NOT_FOUND' });
+    }
+
+    await this.articles.delete(id);
+  }
+
+  // Read side (CQRS-lite): direct Prisma, no entity hydration (see ADR-0006)
 
   async findAll(userId: string, query: ListArticlesQueryDto) {
     const { page = 1, limit = 20, search } = query;
@@ -95,34 +116,12 @@ export class ArticlesService {
         orderBy: { savedAt: 'desc' },
         take: limit,
         select: this.articleSelect(),
+        skip: offset,
       }),
       this.prisma.article.count({ where: { userId } }),
     ]);
 
     return { articles, total, page, limit };
-  }
-
-  async findOne(id: string, userId: string) {
-    const article = await this.prisma.article.findUnique({
-      where: { id },
-      select: { ...this.articleSelect(), content: true },
-    });
-
-    if (!article || article.userId !== userId) {
-      throw new NotFoundException({ errorCode: 'ARTICLE_NOT_FOUND' });
-    }
-
-    return article;
-  }
-
-  async delete(id: string, userId: string) {
-    const article = await this.prisma.article.findUnique({ where: { id } });
-
-    if (!article || article.userId !== userId) {
-      throw new NotFoundException({ errorCode: 'ARTICLE_NOT_FOUND' });
-    }
-
-    await this.prisma.article.delete({ where: { id } });
   }
 
   // Exploration 1 - Approach A: PostgreSQL Full-Text Search
@@ -179,5 +178,30 @@ export class ArticlesService {
       aiCost: true,
       // content excluded by default - too large for list views
     };
+  }
+
+  // Presentation mappers: entity -> plain response (never serialize entities)
+
+  private toSummary(article: Article) {
+    return {
+      id: article.id,
+      userId: article.userId,
+      url: article.url.toString(),
+      urlHash: article.url.hash,
+      title: article.title,
+      author: article.author,
+      siteName: article.siteName,
+      savedAt: article.savedAt,
+      status: article.status.toString(),
+      wordCount: article.wordCount,
+      readingTimeMin: article.readingTimeMin,
+      language: article.language,
+      processedAt: article.processedAt,
+      aiCost: article.aiCost,
+    };
+  }
+
+  private toDetail(article: Article) {
+    return { ...this.toSummary(article), content: article.content };
   }
 }

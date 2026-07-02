@@ -3,11 +3,18 @@ import { ArticlesController } from './articles.controller.js';
 import { ArticlesService } from './articles.service.js';
 import { ArticleProcessorService } from './article-processor.service.js';
 import { AiModule } from '../ai/providers/ai.module.js';
+import { ARTICLE_REPOSITORY } from '../../domain/article/article.repository.js';
+import { PrismaArticleRepository } from '../../infrastructure/persistence/prisma-article.repository.js';
 
 @Module({
   imports: [AiModule],
   controllers: [ArticlesController],
-  providers: [ArticlesService, ArticleProcessorService],
+  providers: [
+    ArticlesService,
+    ArticleProcessorService,
+    // Bind the domain interface to its Prisma implementation (Exploration 4-B).
+    { provide: ARTICLE_REPOSITORY, useClass: PrismaArticleRepository },
+  ],
   exports: [ArticleProcessorService],
 })
 export class ArticlesModule {}

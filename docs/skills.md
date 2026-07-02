@@ -23,7 +23,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 
 ### Skill: Domain-Driven Design (DDD)
 
-**Status:** ✅ Evidenced (Phase 1) — entities, value objects, domain events, invariants
+**Status:** ✅ Evidenced (Phase 1; expanded Phase 4 — repository pattern + aggregate <-> persistence mapping)
 
 **Evidence locations:**
 
@@ -31,12 +31,15 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/src/domain/article/article.entity.ts` — Aggregate root with invariants and domain events
 - `apps/api/src/domain/review/sm2.service.ts` — Domain service with pure business logic
 - `apps/api/src/domain/shared/domain-event.ts` — Domain event infrastructure
+- `apps/api/src/domain/article/article.repository.ts` — Repository interface + DI token (port; lives in domain)
+- `apps/api/src/infrastructure/persistence/prisma-article.repository.ts` — Adapter with toDomain/toPersistence mappers
 
 **What to look for:**
 
 - `article.entity.ts` — `markAsProcessing()` throws if not PENDING (invariant enforcement)
 - `pullEvents()` pattern — clears array after return (prevents double-dispatch)
-- `ArticleUrl.create()` vs `reconstitute()` — two factory methods with different semantics
+- `Article.create()` vs `Article.reconstitute()` — new (computes derived fields, emits event) vs rebuild-from-DB (trusts data, no event)
+- `prisma-article.repository.ts` mappers — the only place that knows both entity and Prisma shapes (anti-corruption boundary)
 - `article-status.vo.ts` — static singletons, private constructor, equality by value
 - Zero `@Injectable()` decorators in `apps/api/src/domain/` (verified)
 - Zero Prisma imports in `apps/api/src/domain/` (verified)
@@ -45,6 +48,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 
 - `docs/adr/0001-initial-stack-choices.md` — Stack rationale including NestJS (DDD-friendly module system)
 - `docs/adr/0003-vitest-over-jest.md` — Testing framework for domain layer tests
+- `docs/adr/0006-repository-pattern.md` — Exploration 4-B: direct Prisma → repository, CQRS-lite split
 
 ---
 
@@ -139,7 +143,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 
 - `apps/api/prisma/schema.prisma` — Complete schema with indexes
 - `apps/api/prisma/migrations/` — Migration history showing schema evolution
-- `apps/api/src/infrastructure/persistence/` — Repository implementations
+- `apps/api/src/infrastructure/persistence/prisma-article.repository.ts` — Repository pattern (Exploration 4-B); CQRS-lite: commands via repo, list/FTS reads via direct Prisma
 - `docs/performance/database-benchmarks.md` ⏳ — Before/after query optimization
 
 **What to look for:**
@@ -680,7 +684,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 
 ### Skill: Architecture Decision Records (ADRs)
 
-**Status:** 🟡 Partially evidenced (5 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture)
+**Status:** 🟡 Partially evidenced (6 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern)
 
 **Evidence locations:**
 
@@ -689,6 +693,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `docs/adr/0003-vitest-over-jest.md` — Testing framework decision with ESM rationale
 - `docs/adr/0004-gemini-embeddings-over-openai.md` — Gemini-only AI decision (no OpenAI billing required)
 - `docs/adr/0005-browser-extension-architecture.md` — MV3 architecture decision, 3 execution contexts rationale
+- `docs/adr/0006-repository-pattern.md` — Exploration 4-B: repository vs direct Prisma, honest Deferred-scope section
 
 **What to look for:**
 
@@ -810,5 +815,6 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-06-24    | Phase 1 complete — marked DDD, REST API, Auth/JWT as ✅ Evidenced; updated CI/CD, Database, Next.js, State Management, ADRs                                                                                                                                                                  |
 | 2026-06-28    | Browser Extension skill ✅ Evidenced after Phase 3 completion; ADR-0005 added                                                                                                                                                                                                                |
 | 2026-07-01    | Property-Based Testing ✅ Evidenced (Phase 4 PR-1) — SM-2 algorithm with 5 fast-check invariants                                                                                                                                                                                             |
+| 2026-07-02    | Repository pattern (Exploration 4-B) — expanded DDD + Database Design evidence; ADR-0006 added                                                                                                                                                                                               |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]
