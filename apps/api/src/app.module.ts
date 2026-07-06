@@ -6,6 +6,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { ArticlesModule } from './modules/articles/articles.module.js';
 import { ExtensionModule } from './modules/extension/extension.module.js';
+import { ReviewsModule } from './modules/reviews/reviews.module.js';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { ExtensionModule } from './modules/extension/extension.module.js';
     AuthModule,
     ArticlesModule,
     ExtensionModule,
+    ReviewsModule,
   ],
   providers: [
     {
