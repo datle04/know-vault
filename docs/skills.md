@@ -30,6 +30,8 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/src/domain/` — Pure domain layer with no framework dependencies
 - `apps/api/src/domain/article/article.entity.ts` — Aggregate root with invariants and domain events
 - `apps/api/src/domain/review/sm2.service.ts` — Domain service with pure business logic
+- `apps/api/src/domain/review/review.entity.ts` — Aggregate that delegates to the SM-2 domain service and queues child ReviewAttempts
+- `apps/api/src/domain/review/review.repository.ts` — Repository interface with ownership baked into signatures (Review -> Question -> Article -> userId)
 - `apps/api/src/domain/shared/domain-event.ts` — Domain event infrastructure
 - `apps/api/src/domain/article/article.repository.ts` — Repository interface + DI token (port; lives in domain)
 - `apps/api/src/infrastructure/persistence/prisma-article.repository.ts` — Adapter with toDomain/toPersistence mappers
@@ -60,6 +62,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 
 - `apps/api/src/modules/` — Feature modules organized by domain
 - `apps/api/src/modules/articles/articles.controller.ts` — Example RESTful controller
+- `apps/api/src/modules/reviews/reviews.controller.ts` — Spaced-repetition queue + attempt endpoints
 - `apps/api/src/common/decorators/current-user.decorator.ts` — Custom decorator
 - `apps/api/src/common/filters/http-exception.filter.ts` — Global exception handling
 - `apps/api/src/common/pipes/validation.pipe.ts` — Input validation
@@ -816,5 +819,6 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-06-28    | Browser Extension skill ✅ Evidenced after Phase 3 completion; ADR-0005 added                                                                                                                                                                                                                |
 | 2026-07-01    | Property-Based Testing ✅ Evidenced (Phase 4 PR-1) — SM-2 algorithm with 5 fast-check invariants                                                                                                                                                                                             |
 | 2026-07-02    | Repository pattern (Exploration 4-B) — expanded DDD + Database Design evidence; ADR-0006 added                                                                                                                                                                                               |
+| 2026-07-04    | Review loop (Phase 4) — Review aggregate delegates to SM-2, ownership at repo boundary; queue + self-graded attempt endpoints                                                                                                                                                                |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]
