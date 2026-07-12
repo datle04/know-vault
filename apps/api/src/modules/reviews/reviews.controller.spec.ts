@@ -13,6 +13,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 const mockService = {
   getQueue: vi.fn(),
   attempt: vi.fn(),
+  evaluate: vi.fn(),
 };
 
 describe('ReviewsController (intergration)', () => {
@@ -96,6 +97,50 @@ describe('ReviewsController (intergration)', () => {
     it('rejects a missing quality', async () => {
       await request(app.getHttpServer())
         .post('/reviews/question-id/attempt')
+        .send({})
+        .expect(400);
+    });
+  });
+
+  describe('POST /reviews/:questionId/evaluate', () => {
+    it('accepts a free-text answer and returns the AI evaluation', async () => {
+      mockService.evaluate.mockResolvedValue({
+        evaluation: { quality: 4, correct: true, feedback: 'Close' },
+        nextReviewAt: new Date('2026-02-01').toISOString(),
+        interval: 1,
+        repetitions: 1,
+        easinessFactor: 2.6,
+      });
+
+      const res = await request(app.getHttpServer())
+        .post('/reviews/question-id/evaluate')
+        .send({ userAnswer: 'a closure remembers its scope' })
+        .expect(201);
+
+      expect(res.body.evaluation).toEqual({
+        quality: 4,
+        correct: true,
+        feedback: 'Close',
+      });
+      expect(mockService.evaluate).toHaveBeenCalledWith(
+        'question-id',
+        'user-1',
+        { userAnswer: 'a closure remembers its scope' },
+      );
+    });
+
+    it('rejects an empty answer', async () => {
+      await request(app.getHttpServer())
+        .post('/reviews/question-id/evaluate')
+        .send({ userAnswer: '' })
+        .expect(400);
+
+      expect(mockService.evaluate).not.toHaveBeenCalled();
+    });
+
+    it('rejects a missing answer', async () => {
+      await request(app.getHttpServer())
+        .post('/reviews/question-id/evaluate')
         .send({})
         .expect(400);
     });

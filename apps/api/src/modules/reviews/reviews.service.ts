@@ -4,12 +4,15 @@ import {
   REVIEW_REPOSITORY,
 } from '../../domain/review/review.repository.js';
 import { AttemptReviewDto } from './dto/attempt-review.dto.js';
+import { EvaluateReviewDto } from './dto/evaluate-review.dto.js';
+import { AnswerEvaluationService } from './answer-evaluation.service.js';
 
 @Injectable()
 export class ReviewsService {
   constructor(
     @Inject(REVIEW_REPOSITORY)
     private readonly reviews: IReviewRepository,
+    private readonly evaluator: AnswerEvaluationService,
   ) {}
 
   async getQueue(userId: string, limit = 20) {
@@ -39,6 +42,43 @@ export class ReviewsService {
       interval: review.interval,
       repetitions: review.repetitions,
       easinessFactor: review.easinessFactor,
+    };
+  }
+
+  async evaluate(questionId: string, userId: string, dto: EvaluateReviewDto) {
+    const found = await this.reviews.findForEvaluation(questionId, userId);
+    if (!found) {
+      throw new NotFoundException({ errorCode: 'REVIEW_NOT_FOUND' });
+    }
+
+    const evaluation = await this.evaluator.evaluate(
+      {
+        question: found.questionText,
+        expectedAnswer: found.expectedAnswer,
+        userAnswer: dto.userAnswer,
+      },
+      userId,
+    );
+
+    found.review.recordAttempt({
+      userId,
+      quality: evaluation.quality,
+      userAnswer: dto.userAnswer,
+      aiEvaluation: evaluation.feedback,
+    });
+
+    await this.reviews.save(found.review);
+
+    return {
+      evaluation: {
+        quality: evaluation.quality,
+        correct: evaluation.correct,
+        feedback: evaluation.feedback,
+      },
+      nextReviewAt: found.review.nextReviewAt,
+      interval: found.review.interval,
+      repetitions: found.review.repetitions,
+      easinessFactor: found.review.easinessFactor,
     };
   }
 }

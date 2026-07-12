@@ -15,6 +15,7 @@ export interface RecordAttemptInput {
   userId: string;
   quality: number;
   userAnswer?: string | null;
+  aiEvaluation?: string | null;
 }
 
 // A new attempt produced by recordAttempt(), awaiting persistence
@@ -76,7 +77,7 @@ export class Review {
       userId: input.userId,
       quality: input.quality,
       userAnswer: input.userAnswer ?? null,
-      aiEvaluation: null, // AI evaluation arrives in PR-4
+      aiEvaluation: input.aiEvaluation ?? null,
       attemptedAt: now,
     });
   }
