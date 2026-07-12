@@ -227,6 +227,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/src/modules/ai/prompt-templates/extract-concept.v1.ts`
 - `apps/api/src/modules/ai/prompt-templates/extract-concept.v2.ts` — Iteration after evaluation
 - `apps/api/src/modules/ai/evaluation/` — AI quality evaluation framework
+- `apps/api/src/modules/ai/prompt-templates/evaluate-answer.v1.ts` — Grades a free-text answer to an SM-2 quality; `parseResponse` strips fences, rounds, and clamps to 0-5 (untrusted LLM output containment)
 
 **What to look for:**
 
@@ -253,6 +254,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/src/modules/ai/cost-tracking/` ⏳
 - `apps/api/src/modules/ai/cache/` ⏳ — Multi-layer caching
 - `docs/performance/ai-cost-benchmarks.md` ⏳
+- `apps/api/src/modules/reviews/answer-evaluation.service.ts` — Every Gemini call logged to `AICallLog` (tokens, costUsd, latency, success) on both success and failure paths
 
 **What to look for:**
 
@@ -687,7 +689,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 
 ### Skill: Architecture Decision Records (ADRs)
 
-**Status:** 🟡 Partially evidenced (6 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern)
+**Status:** 🟡 Partially evidenced (7 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation)
 
 **Evidence locations:**
 
@@ -697,6 +699,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `docs/adr/0004-gemini-embeddings-over-openai.md` — Gemini-only AI decision (no OpenAI billing required)
 - `docs/adr/0005-browser-extension-architecture.md` — MV3 architecture decision, 3 execution contexts rationale
 - `docs/adr/0006-repository-pattern.md` — Exploration 4-B: repository vs direct Prisma, honest Deferred-scope section
+- `docs/adr/0007-ai-answer-evaluation.md` — AI grading alongside self-grading; honest Deferred section (rate limiting gap, provider usage limitation)
 
 **What to look for:**
 
@@ -820,5 +823,6 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-07-01    | Property-Based Testing ✅ Evidenced (Phase 4 PR-1) — SM-2 algorithm with 5 fast-check invariants                                                                                                                                                                                             |
 | 2026-07-02    | Repository pattern (Exploration 4-B) — expanded DDD + Database Design evidence; ADR-0006 added                                                                                                                                                                                               |
 | 2026-07-04    | Review loop (Phase 4) — Review aggregate delegates to SM-2, ownership at repo boundary; queue + self-graded attempt endpoints                                                                                                                                                                |
+| 2026-07-07    | AI answer evaluation (Phase 4) — versioned evaluate-answer.v1 prompt with output clamping, AICallLog cost tracking; ADR-0007 added                                                                                                                                                           |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]

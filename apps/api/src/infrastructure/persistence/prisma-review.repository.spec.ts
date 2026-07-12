@@ -99,6 +99,26 @@ describe('PrismaReviewRepository', () => {
     });
   });
 
+  describe('findForEvaluation()', () => {
+    it('returns the review plus question content when owned', async () => {
+      mockPrisma.review.findFirst.mockResolvedValue({
+        ...reviewRecord,
+        question: { text: 'Q?', expectedAnswer: 'A' },
+      });
+
+      const found = await repo.findForEvaluation('question-id', 'user-id');
+
+      expect(found?.review).toBeInstanceOf(Review);
+      expect(found?.questionText).toBe('Q?');
+      expect(found?.expectedAnswer).toBe('A');
+    });
+
+    it('returns null when not owned', async () => {
+      mockPrisma.review.findFirst.mockResolvedValue(null);
+      expect(await repo.findForEvaluation('question-id', 'other')).toBeNull();
+    });
+  });
+
   describe('save()', () => {
     it('updates SM-2 state and inserts attempts in one transaction', async () => {
       mockPrisma.review.update.mockReturnValue('update-op');

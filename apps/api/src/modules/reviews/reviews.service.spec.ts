@@ -4,6 +4,7 @@ import { NotFoundException } from '@nestjs/common';
 import { ReviewsService } from './reviews.service.js';
 import { REVIEW_REPOSITORY } from '../../domain/review/review.repository.js';
 import { Review } from '../../domain/review/review.entity.js';
+import { AnswerEvaluationService } from './answer-evaluation.service.js';
 
 const makeReview = () =>
   Review.reconstitute({
@@ -20,8 +21,11 @@ const makeReview = () =>
 const mockRepo = {
   findDueByUser: vi.fn(),
   findByQuestionIdForUser: vi.fn(),
+  findForEvaluation: vi.fn(),
   save: vi.fn(),
 };
+
+const mockEvaluator = { evaluate: vi.fn() };
 
 describe('ReviewsService', () => {
   let service: ReviewsService;
@@ -34,6 +38,7 @@ describe('ReviewsService', () => {
       providers: [
         ReviewsService,
         { provide: REVIEW_REPOSITORY, useValue: mockRepo },
+        { provide: AnswerEvaluationService, useValue: mockEvaluator },
       ],
     }).compile();
 
@@ -86,6 +91,47 @@ describe('ReviewsService', () => {
         service.attempt('question-id', 'user-id', { quality: 5 }),
       ).rejects.toThrow(NotFoundException);
       expect(mockRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('evaluate()', () => {
+    it('runs AI evaluation, records the attempt with feedback, and saves', async () => {
+      const review = makeReview();
+      mockRepo.findForEvaluation.mockResolvedValue({
+        review,
+        questionText: 'Q?',
+        expectedAnswer: 'A',
+      });
+      mockEvaluator.evaluate.mockResolvedValue({
+        quality: 4,
+        correct: true,
+        feedback: 'Nice',
+      });
+
+      const result = await service.evaluate('question-id', 'user-id', {
+        userAnswer: 'my answer',
+      });
+
+      expect(mockEvaluator.evaluate).toHaveBeenCalledWith(
+        { question: 'Q?', expectedAnswer: 'A', userAnswer: 'my answer' },
+        'user-id',
+      );
+      expect(mockRepo.save).toHaveBeenCalledOnce();
+      expect(result.evaluation).toEqual({
+        quality: 4,
+        correct: true,
+        feedback: 'Nice',
+      });
+      expect(result.repetitions).toBe(1);
+      expect(review.pullNewAttempts()[0]!.aiEvaluation).toBe('Nice');
+    });
+
+    it('throws NotFoundException when the question is not owned', async () => {
+      mockRepo.findForEvaluation.mockResolvedValue(null);
+      await expect(
+        service.evaluate('q', 'user-id', { userAnswer: 'x' }),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockEvaluator.evaluate).not.toHaveBeenCalled();
     });
   });
 });

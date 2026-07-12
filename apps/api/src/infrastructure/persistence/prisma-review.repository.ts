@@ -4,6 +4,7 @@ import { PrismaService } from './prisma.service.js';
 import {
   DueReview,
   IReviewRepository,
+  ReviewWithQuestion,
 } from '../../domain/review/review.repository.js';
 import { Review } from '../../domain/review/review.entity.js';
 
@@ -54,6 +55,27 @@ export class PrismaReviewRepository implements IReviewRepository {
       },
     });
     return record ? this.toDomain(record) : null;
+  }
+
+  async findForEvaluation(
+    questionId: string,
+    userId: string,
+  ): Promise<ReviewWithQuestion | null> {
+    const record = await this.prisma.review.findFirst({
+      where: {
+        questionId,
+        question: { article: { userId } },
+      },
+      include: {
+        question: { select: { text: true, expectedAnswer: true } },
+      },
+    });
+    if (!record) return null;
+    return {
+      review: this.toDomain(record),
+      questionText: record.question.text,
+      expectedAnswer: record.question.expectedAnswer,
+    };
   }
 
   async save(review: Review): Promise<void> {

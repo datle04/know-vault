@@ -80,6 +80,18 @@ describe('Review', () => {
       expect(review.interval).toBe(1);
       expect(review.pullNewAttempts()).toHaveLength(0);
     });
+
+    it('stores aiEvaluation when provided', () => {
+      const review = makeReview();
+      review.recordAttempt({
+        userId: 'user-id',
+        quality: 4,
+        aiEvaluation: 'Good but incomplete',
+      });
+      expect(review.pullNewAttempts()[0]!.aiEvaluation).toBe(
+        'Good but incomplete',
+      );
+    });
   });
 
   describe('pullNewAttempts()', () => {

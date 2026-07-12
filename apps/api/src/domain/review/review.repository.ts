@@ -12,6 +12,13 @@ export interface DueReview {
   nextReviewAt: Date;
 }
 
+/** A review plus the question content needed to grade an answer. */
+export interface ReviewWithQuestion {
+  review: Review;
+  questionText: string;
+  expectedAnswer: string;
+}
+
 export interface IReviewRepository {
   /** Reviews due for the user (nextReviewAt <= now), scoped via question→article→userId. */
   findDueByUser(userId: string, now: Date, limit: number): Promise<DueReview[]>;
@@ -24,4 +31,10 @@ export interface IReviewRepository {
 
   /** Persists SM-2 state changes and inserts any queued attempts. */
   save(review: Review): Promise<void>;
+
+  /** Review + question content for AI grading, only if owned by the user. */
+  findForEvaluation(
+    questionId: string,
+    userId: string,
+  ): Promise<ReviewWithQuestion | null>;
 }
