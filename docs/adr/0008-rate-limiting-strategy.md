@@ -7,7 +7,7 @@
 
 ## Context
 
-Rate limiting is listed as a day-one security baseline (CLAUDE.md §Security,
+Rate limiting is listed as a day-one security baseline (CLAUDE.md Security,
 PRD Section 15), but `@nestjs/throttler` had never actually been installed —
 no endpoint in the project was limited. ADR-0007 recorded `/reviews/:id/evaluate`
 as knowingly unprotected and deferred the fix here.
