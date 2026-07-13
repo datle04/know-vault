@@ -409,7 +409,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 
 ### Skill: OWASP Top 10 Application
 
-**Status:** ⏳ Concentrated in Phase 11, baseline from Day 1
+**Status:** 🟡 Partially evidenced (baseline: rate limiting + security headers shipped; full audit in Phase 11)
 
 **Evidence locations:**
 
@@ -417,6 +417,9 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `docs/security/threat-model.md` ⏳ — STRIDE analysis
 - `apps/api/src/common/guards/` — Access control implementations
 - `.github/workflows/security.yml` ⏳ — Automated scanning
+- `apps/api/src/common/guards/user-throttler.guard.ts` — Per-user / per-IP rate limit tracker (A07)
+- `apps/api/src/common/rate-limits.ts` — Declarative per-route limits (auth brute-force, AI quota)
+- `apps/api/src/main.ts` — Helmet security headers + production-only `trust proxy` (A05)
 
 **What to look for (per OWASP item):**
 
@@ -689,7 +692,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 
 ### Skill: Architecture Decision Records (ADRs)
 
-**Status:** 🟡 Partially evidenced (7 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation)
+**Status:** 🟡 Partially evidenced (8 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy)
 
 **Evidence locations:**
 
@@ -700,6 +703,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `docs/adr/0005-browser-extension-architecture.md` — MV3 architecture decision, 3 execution contexts rationale
 - `docs/adr/0006-repository-pattern.md` — Exploration 4-B: repository vs direct Prisma, honest Deferred-scope section
 - `docs/adr/0007-ai-answer-evaluation.md` — AI grading alongside self-grading; honest Deferred section (rate limiting gap, provider usage limitation)
+- `docs/adr/0008-rate-limiting-strategy.md` — Per-user vs per-IP keys; honest limitations (fixed window, in-memory store, per-route buckets)
 
 **What to look for:**
 
@@ -824,5 +828,6 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-07-02    | Repository pattern (Exploration 4-B) — expanded DDD + Database Design evidence; ADR-0006 added                                                                                                                                                                                               |
 | 2026-07-04    | Review loop (Phase 4) — Review aggregate delegates to SM-2, ownership at repo boundary; queue + self-graded attempt endpoints                                                                                                                                                                |
 | 2026-07-07    | AI answer evaluation (Phase 4) — versioned evaluate-answer.v1 prompt with output clamping, AICallLog cost tracking; ADR-0007 added                                                                                                                                                           |
+| 2026-07-13    | Rate limiting + Helmet — closed the security-baseline gap flagged in ADR-0007; per-user throttle tracker with cross-user isolation test; ADR-0008                                                                                                                                            |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]

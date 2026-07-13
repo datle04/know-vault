@@ -14,12 +14,15 @@ import {
 } from '@nestjs/common';
 import { ExtensionService } from './extension.service.js';
 import { QuickSaveDto } from './dto/quick-save.dto.js';
+import { Throttle } from '@nestjs/throttler';
+import { RATE_LIMITS } from '../../common/rate-limits.js';
 
 @UseGuards(JwtAuthGuard)
 @Controller('extension')
 export class ExtensionController {
   constructor(private readonly extensionService: ExtensionService) {}
 
+  @Throttle({ default: RATE_LIMITS.aiArticleSave })
   @Post('quick-save')
   async quickSave(
     @Body() dto: QuickSaveDto,

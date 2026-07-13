@@ -16,11 +16,14 @@ import {
   CurrentUser,
   AuthenticatedUser,
 } from '../../common/decorators/current-user.decorator.js';
+import { Throttle } from '@nestjs/throttler';
+import { RATE_LIMITS } from '../../common/rate-limits.js';
 
 @Controller('articles')
 export class ArticlesController {
   constructor(private readonly articlesService: ArticlesService) {}
 
+  @Throttle({ default: RATE_LIMITS.aiArticleSave })
   @Post()
   @HttpCode(HttpStatus.CREATED)
   save(@Body() dto: SaveArticleDto, @CurrentUser() user: AuthenticatedUser) {
