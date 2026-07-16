@@ -1,0 +1,99 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { PrismaConceptRepository } from './prisma-concept.repository.js';
+import type { PrismaService } from './prisma.service.js';
+import { ConceptLink } from '../../domain/concept/concept-link.entity.js';
+import { LinkRelation } from '../../domain/concept/link-relation.vo.js';
+
+const mockPrisma = {
+  concept: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn() },
+  conceptLink: { findMany: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
+  $queryRaw: vi.fn(),
+};
+
+describe('PrismaConceptRepository', () => {
+  let repo: PrismaConceptRepository;
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    repo = new PrismaConceptRepository(mockPrisma as unknown as PrismaService);
+  });
+
+  describe('findRelated()', () => {
+    it('derives co-occurrence neighbours and converts counts to strength', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { id: 'c2', name: 'Caching', shared: 3 },
+      ]);
+      mockPrisma.conceptLink.findMany.mockResolvedValue([]);
+
+      const related = await repo.findRelated('c1', 'user-id');
+
+      expect(related).toEqual([
+        {
+          id: 'c2',
+          name: 'Caching',
+          relation: 'RELATED',
+          strength: 0.75, // 3 / (3 + 1)
+          source: 'CO_OCCURRENCE',
+        },
+      ]);
+    });
+
+    it('lets an explicit user link override a derived edge to the same concept', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { id: 'c2', name: 'Caching', shared: 3 },
+      ]);
+      mockPrisma.conceptLink.findMany.mockResolvedValue([
+        {
+          targetId: 'c2',
+          relation: 'PREREQUISITE',
+          strength: 0.9,
+          target: { name: 'Caching' },
+        },
+      ]);
+
+      const related = await repo.findRelated('c1', 'user-id');
+
+      expect(related).toHaveLength(1);
+      expect(related[0]).toMatchObject({
+        id: 'c2',
+        relation: 'PREREQUISITE',
+        source: 'USER_CREATED',
+      });
+    });
+  });
+
+  describe('saveLink()', () => {
+    const link = ConceptLink.create({
+      sourceId: 'c1',
+      targetId: 'c2',
+      relation: LinkRelation.RELATED,
+    });
+
+    it('saves when the user owns both concepts', async () => {
+      mockPrisma.concept.count.mockResolvedValue(2);
+      mockPrisma.conceptLink.upsert.mockResolvedValue({});
+
+      expect(await repo.saveLink(link, 'user-id')).toBe(true);
+      expect(mockPrisma.conceptLink.upsert).toHaveBeenCalledOnce();
+    });
+
+    it('refuses when a concept is not owned by the user', async () => {
+      mockPrisma.concept.count.mockResolvedValue(1);
+
+      expect(await repo.saveLink(link, 'user-id')).toBe(false);
+      expect(mockPrisma.conceptLink.upsert).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('deleteLink()', () => {
+    it('returns false when nothing was deleted (not owned)', async () => {
+      mockPrisma.conceptLink.deleteMany.mockResolvedValue({ count: 0 });
+      expect(await repo.deleteLink('c1', 'c2', 'user-id')).toBe(false);
+    });
+
+    it('returns true when a link was removed', async () => {
+      mockPrisma.conceptLink.deleteMany.mockResolvedValue({ count: 1 });
+      expect(await repo.deleteLink('c1', 'c2', 'user-id')).toBe(true);
+    });
+  });
+});
