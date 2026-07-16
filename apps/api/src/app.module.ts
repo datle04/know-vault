@@ -9,6 +9,7 @@ import { UserThrottlerGuard } from './common/guards/user-throttler.guard.js';
 import { ArticlesModule } from './modules/articles/articles.module.js';
 import { ExtensionModule } from './modules/extension/extension.module.js';
 import { ReviewsModule } from './modules/reviews/reviews.module.js';
+import { ConceptsModule } from './modules/concepts/concepts.module.js';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { ReviewsModule } from './modules/reviews/reviews.module.js';
     ArticlesModule,
     ExtensionModule,
     ReviewsModule,
+    ConceptsModule,
   ],
   providers: [
     // Order matters: JwtAuthGuard populates req.user, which the throttler then

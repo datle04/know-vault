@@ -1,0 +1,64 @@
+import { ConceptLink } from './concept-link.entity.js';
+
+export const CONCEPT_REPOSITORY = 'CONCEPT_REPOSITORY';
+
+/** List projection — a concept plus how many articles reference it. */
+export interface ConceptSummary {
+  id: string;
+  name: string;
+  description: string | null;
+  customColor: string | null;
+  articleCount: number;
+}
+
+/** Detail projection — a concept plus the articles that mention it. */
+export interface ConceptDetail extends ConceptSummary {
+  articles: { id: string; title: string; savedAt: Date }[];
+}
+
+/** A neighbour in the graph, with where the edge came from. */
+export interface RelatedConcept {
+  id: string;
+  name: string;
+  relation: string;
+  strength: number;
+  /** CO_OCCURRENCE = derived at read time; USER_CREATED = a persisted link. */
+  source: 'CO_OCCURRENCE' | 'USER_CREATED';
+}
+
+export interface GraphNode {
+  id: string;
+  name: string;
+  customColor: string | null;
+  articleCount: number;
+}
+
+export interface GraphEdge {
+  sourceId: string;
+  targetId: string;
+  relation: string;
+  strength: number;
+  source: 'CO_OCCURRENCE' | 'USER_CREATED';
+}
+
+export interface ConceptGraph {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+export interface IConceptRepository {
+  findAllByUser(userId: string, search?: string): Promise<ConceptSummary[]>;
+  findByIdForUser(id: string, userId: string): Promise<ConceptDetail | null>;
+
+  /** Co-occurring neighbours (derived) merged with persisted user links. */
+  findRelated(conceptId: string, userId: string): Promise<RelatedConcept[]>;
+  findGraph(userId: string): Promise<ConceptGraph>;
+
+  /** Both concepts must belong to the user. Returns false if either does not. */
+  saveLink(link: ConceptLink, userId: string): Promise<boolean>;
+  deleteLink(
+    sourceId: string,
+    targetId: string,
+    userId: string,
+  ): Promise<boolean>;
+}
