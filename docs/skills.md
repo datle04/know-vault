@@ -35,6 +35,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/src/domain/shared/domain-event.ts` — Domain event infrastructure
 - `apps/api/src/domain/article/article.repository.ts` — Repository interface + DI token (port; lives in domain)
 - `apps/api/src/infrastructure/persistence/prisma-article.repository.ts` — Adapter with toDomain/toPersistence mappers
+- `apps/api/src/domain/concept/` — ConceptLink invariants, LinkRelation VO
 
 **What to look for:**
 
@@ -148,6 +149,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/prisma/migrations/` — Migration history showing schema evolution
 - `apps/api/src/infrastructure/persistence/prisma-article.repository.ts` — Repository pattern (Exploration 4-B); CQRS-lite: commands via repo, list/FTS reads via direct Prisma
 - `docs/performance/database-benchmarks.md` ⏳ — Before/after query optimization
+- `prisma-concept.repository.ts` — co-occurrence self-join with parameterized $queryRaw, read-time derived edges (ADR-0009)
 
 **What to look for:**
 
@@ -692,7 +694,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 
 ### Skill: Architecture Decision Records (ADRs)
 
-**Status:** 🟡 Partially evidenced (8 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy)
+**Status:** 🟡 Partially evidenced (9 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurence edges)
 
 **Evidence locations:**
 
@@ -704,6 +706,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `docs/adr/0006-repository-pattern.md` — Exploration 4-B: repository vs direct Prisma, honest Deferred-scope section
 - `docs/adr/0007-ai-answer-evaluation.md` — AI grading alongside self-grading; honest Deferred section (rate limiting gap, provider usage limitation)
 - `docs/adr/0008-rate-limiting-strategy.md` — Per-user vs per-IP keys; honest limitations (fixed window, in-memory store, per-route buckets)
+- `docs/adr/0009-derived-vs-persisted-graph-edges.md` — Co-occurrence edges derived at read time vs persisted links; zero-backfill trade-off, user links override derived edges
 
 **What to look for:**
 
@@ -829,5 +832,6 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-07-04    | Review loop (Phase 4) — Review aggregate delegates to SM-2, ownership at repo boundary; queue + self-graded attempt endpoints                                                                                                                                                                |
 | 2026-07-07    | AI answer evaluation (Phase 4) — versioned evaluate-answer.v1 prompt with output clamping, AICallLog cost tracking; ADR-0007 added                                                                                                                                                           |
 | 2026-07-13    | Rate limiting + Helmet — closed the security-baseline gap flagged in ADR-0007; per-user throttle tracker with cross-user isolation test; ADR-0008                                                                                                                                            |
+| 2026-07-16    | Concept graph API (Phase 4) — derived co-occurrence edges, route-order regression test; ADR-0009                                                                                                                                                                                             |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]
