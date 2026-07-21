@@ -62,6 +62,31 @@ describe('PrismaConceptRepository', () => {
     });
   });
 
+  describe('findSimilar()', () => {
+    it('maps cosine distance to a similarity and labels the source VECTOR', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { id: 'c2', name: 'Memoization', similarity: 0.82 },
+      ]);
+
+      const similar = await repo.findSimilar('c1', 'user-id', 10);
+
+      expect(similar).toEqual([
+        {
+          id: 'c2',
+          name: 'Memoization',
+          relation: 'RELATED',
+          strength: 0.82,
+          source: 'VECTOR',
+        },
+      ]);
+    });
+
+    it('returns an empty list when nothing comes back (e.g. target not embedded)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      expect(await repo.findSimilar('c1', 'user-id')).toEqual([]);
+    });
+  });
+
   describe('saveLink()', () => {
     const link = ConceptLink.create({
       sourceId: 'c1',

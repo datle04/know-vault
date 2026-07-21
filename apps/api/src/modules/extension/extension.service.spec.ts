@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { ExtensionService } from './extension.service.js';
-import { PrismaService } from '@/infrastructure/persistence/prisma.service.js';
+import { PrismaService } from '../../infrastructure/persistence/prisma.service.js';
 import { ArticleProcessorService } from '../articles/article-processor.service.js';
 
 const mockPrisma = {
