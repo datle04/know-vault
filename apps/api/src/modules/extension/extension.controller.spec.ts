@@ -8,7 +8,7 @@ import { vi, describe, it, expect, beforeEach, afterAll } from 'vitest';
 import request from 'supertest';
 import { ExtensionController } from './extension.controller.js';
 import { ExtensionService } from './extension.service.js';
-import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard.js';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 
 const mockExtensionService = {
   quickSave: vi.fn(),
