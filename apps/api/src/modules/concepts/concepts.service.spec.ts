@@ -9,6 +9,7 @@ const mockRepo = {
   findByIdForUser: vi.fn(),
   findRelated: vi.fn(),
   findGraph: vi.fn(),
+  findSimilar: vi.fn(),
   saveLink: vi.fn(),
   deleteLink: vi.fn(),
 };
@@ -45,6 +46,43 @@ describe('ConceptsService', () => {
         NotFoundException,
       );
       expect(mockRepo.findRelated).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findSimilar()', () => {
+    it('verifies ownership before running the vector query', async () => {
+      mockRepo.findByIdForUser.mockResolvedValue(null);
+      await expect(service.findSimilar('c1', 'user-id')).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockRepo.findSimilar).not.toHaveBeenCalled();
+    });
+
+    it('returns semantic neighbours with a count', async () => {
+      mockRepo.findByIdForUser.mockResolvedValue({ id: 'c1' });
+      mockRepo.findSimilar.mockResolvedValue([
+        {
+          id: 'c2',
+          name: 'X',
+          relation: 'RELATED',
+          strength: 0.8,
+          source: 'VECTOR',
+        },
+      ]);
+
+      const result = await service.findSimilar('c1', 'user-id');
+      expect(result).toEqual({
+        similar: [
+          {
+            id: 'c2',
+            name: 'X',
+            relation: 'RELATED',
+            strength: 0.8,
+            source: 'VECTOR',
+          },
+        ],
+        count: 1,
+      });
     });
   });
 

@@ -222,6 +222,41 @@ export class PrismaConceptRepository implements IConceptRepository {
     };
   }
 
+  async findSimilar(
+    conceptId: string,
+    userId: string,
+    limit: number = MAX_NEIGHBOURS,
+  ): Promise<RelatedConcept[]> {
+    // `<=>` is pgvector cosine distance (0 = identical). similarity = 1 - distance.
+    // The CROSS JOIN pins the target's embedding; if the target has none, the
+    // `target.embedding IS NOT NULL` guard yields zero rows (auto-skip).
+    const rows = await this.prisma.$queryRaw<
+      { id: string; name: string; similarity: number }[]
+    >`
+      SELECT c.id, c.name,
+             1 - (c.embedding <=> target.embedding) AS similarity
+      FROM "Concept" c
+      CROSS JOIN (
+        SELECT embedding FROM "Concept"
+        WHERE id = ${conceptId} AND "userId" = ${userId}
+      ) target
+      WHERE c."userId" = ${userId}
+        AND c.id <> ${conceptId}
+        AND c.embedding IS NOT NULL
+        AND target.embedding IS NOT NULL
+      ORDER BY c.embedding <=> target.embedding
+      LIMIT ${limit}
+    `;
+
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      relation: 'RELATED',
+      strength: r.similarity,
+      source: 'VECTOR',
+    }));
+  }
+
   async saveLink(link: ConceptLink, userId: string): Promise<boolean> {
     const owned = await this.prisma.concept.count({
       where: { userId, id: { in: [link.sourceId, link.targetId] } },

@@ -23,7 +23,7 @@ export interface RelatedConcept {
   relation: string;
   strength: number;
   /** CO_OCCURRENCE = derived at read time; USER_CREATED = a persisted link. */
-  source: 'CO_OCCURRENCE' | 'USER_CREATED';
+  source: 'CO_OCCURRENCE' | 'USER_CREATED' | 'VECTOR';
 }
 
 export interface GraphNode {
@@ -53,6 +53,13 @@ export interface IConceptRepository {
   /** Co-occurring neighbours (derived) merged with persisted user links. */
   findRelated(conceptId: string, userId: string): Promise<RelatedConcept[]>;
   findGraph(userId: string): Promise<ConceptGraph>;
+
+  /** Semantic neighbours via pgvector cosine distance. Empty if not embedded yet. */
+  findSimilar(
+    conceptId: string,
+    userId: string,
+    limit?: number,
+  ): Promise<RelatedConcept[]>;
 
   /** Both concepts must belong to the user. Returns false if either does not. */
   saveLink(link: ConceptLink, userId: string): Promise<boolean>;

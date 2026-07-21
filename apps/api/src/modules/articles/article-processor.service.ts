@@ -7,6 +7,7 @@ import {
 } from '../ai/providers/ai-provider.interface.js';
 import { extractConceptsV1 } from '../ai/prompt-templates/extract-concept.v1.js';
 import { generateQuestionsV1 } from '../ai/prompt-templates/generate-questions.v1.js';
+import { ConceptEmbeddingService } from '../concepts/concept-embedding.service.js';
 
 @Injectable()
 export class ArticleProcessorService {
@@ -14,6 +15,7 @@ export class ArticleProcessorService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly conceptEmbedder: ConceptEmbeddingService,
     @Inject(AI_GENERATION_PROVIDER) private readonly generator: AIProvider,
     @Inject(AI_EMBEDDING_PROVIDER) private readonly embedder: AIProvider,
   ) {}
@@ -119,6 +121,8 @@ export class ArticleProcessorService {
       }
 
       this.logger.log(`Stage 4 done: ${extractedConcepts.length} concepts`);
+      await this.conceptEmbedder.embedArticleConcepts(articleId, userId);
+      this.logger.log('Stage 4b done: concept embeddings');
 
       // Stage 5: Question generation
       const questions = await this.generator.generateJSON<

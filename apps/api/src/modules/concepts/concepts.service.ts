@@ -47,6 +47,16 @@ export class ConceptsService {
     return this.concepts.findGraph(userId);
   }
 
+  async findSimilar(id: string, userId: string) {
+    const concept = await this.concepts.findByIdForUser(id, userId);
+    if (!concept) {
+      throw new NotFoundException({ errorCode: 'CONCEPT_NOT_FOUND' });
+    }
+
+    const similar = await this.concepts.findSimilar(id, userId);
+    return { similar, count: similar.length };
+  }
+
   async createLink(
     sourceId: string,
     userId: string,

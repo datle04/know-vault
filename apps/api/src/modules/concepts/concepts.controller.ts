@@ -57,6 +57,11 @@ export class ConceptsController {
     return this.conceptsService.createLink(id, user.id, dto);
   }
 
+  @Get(':id/similar')
+  findSimilar(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.conceptsService.findSimilar(id, user.id);
+  }
+
   @Delete(':sourceId/link/:targetId')
   @HttpCode(HttpStatus.NO_CONTENT)
   deleteLink(
