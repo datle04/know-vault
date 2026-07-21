@@ -199,7 +199,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 
 ### Skill: Vector Search (pgvector)
 
-**Status:** ⏳ Planned for Phase 6
+**Status:** 🟡 Partially evidenced (Phase 4 — concept similarity via pgvector `<=>`; article semantic search in Phase 6)
 
 **Evidence locations:**
 
@@ -694,7 +694,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 
 ### Skill: Architecture Decision Records (ADRs)
 
-**Status:** 🟡 Partially evidenced (9 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurence edges)
+**Status:** 🟡 Partially evidenced (10 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurence edges, concept similarity vector)
 
 **Evidence locations:**
 
@@ -707,6 +707,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `docs/adr/0007-ai-answer-evaluation.md` — AI grading alongside self-grading; honest Deferred section (rate limiting gap, provider usage limitation)
 - `docs/adr/0008-rate-limiting-strategy.md` — Per-user vs per-IP keys; honest limitations (fixed window, in-memory store, per-route buckets)
 - `docs/adr/0009-derived-vs-persisted-graph-edges.md` — Co-occurrence edges derived at read time vs persisted links; zero-backfill trade-off, user links override derived edges
+- `docs/adr/0010-concept-similarity-co-occurrence-vs-vector.md` — A/B: statistical vs semantic relatedness; revises ADR-0009 (derive vector at read time, don't persist)
 
 **What to look for:**
 
@@ -833,5 +834,6 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-07-07    | AI answer evaluation (Phase 4) — versioned evaluate-answer.v1 prompt with output clamping, AICallLog cost tracking; ADR-0007 added                                                                                                                                                           |
 | 2026-07-13    | Rate limiting + Helmet — closed the security-baseline gap flagged in ADR-0007; per-user throttle tracker with cross-user isolation test; ADR-0008                                                                                                                                            |
 | 2026-07-16    | Concept graph API (Phase 4) — derived co-occurrence edges, route-order regression test; ADR-0009                                                                                                                                                                                             |
+| 2026-07-21    | Concept vector similarity (Phase 4 Approach B) — pgvector `<=>`, `/similar` endpoint, concept embedding + backfill; ADR-0010 (revises 0009)                                                                                                                                                  |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]
