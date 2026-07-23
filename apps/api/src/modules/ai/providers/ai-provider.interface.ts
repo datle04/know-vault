@@ -1,6 +1,7 @@
 export interface GenerationOptions {
   temperature?: number;
   maxTokens?: number;
+  json?: boolean; // request a strict application/json response
 }
 
 export interface GenerationResult {

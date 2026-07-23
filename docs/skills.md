@@ -490,6 +490,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `apps/web/src/app/(auth)/` — Public route group
 - `apps/web/src/app/(dashboard)/` — Authenticated route group
 - `apps/web/src/app/layout.tsx` — Root layout
+- `apps/web/src/app/(dashboard)/dashboard/review/page.tsx` — client review flow with loading/error/empty/done states
 
 **What to look for:**
 
@@ -503,13 +504,15 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 
 ### Skill: State Management Architecture
 
-**Status:** 🟡 Partially evidenced (Exploration 5 Approach A — useState + useEffect intentionally)
+**Status:** 🟡 Partially evidenced (Exploration 5 — Approach B: TanStack Query server state + local UI state split, review flow)
 
 **Evidence locations:**
 
 - `apps/web/src/stores/auth-store.ts` — Zustand for auth state
 - `apps/web/src/hooks/` — TanStack Query hooks for server state
 - `apps/web/src/lib/api.ts` — Axios with auto-refresh interceptors
+- `apps/web/src/hooks/useReviews.ts` — review queue (useQuery) + self-grade / AI grading (useMutation); page iterates a session snapshot via local useState (server-vs-local state split)
+- `apps/web/src/components/reviews/ReviewCard.tsx` — small UI state machine; `key={reviewId}` resets card state per question
 
 **What to look for:**
 
@@ -835,5 +838,6 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-07-13    | Rate limiting + Helmet — closed the security-baseline gap flagged in ADR-0007; per-user throttle tracker with cross-user isolation test; ADR-0008                                                                                                                                            |
 | 2026-07-16    | Concept graph API (Phase 4) — derived co-occurrence edges, route-order regression test; ADR-0009                                                                                                                                                                                             |
 | 2026-07-21    | Concept vector similarity (Phase 4 Approach B) — pgvector `<=>`, `/similar` endpoint, concept embedding + backfill; ADR-0010 (revises 0009)                                                                                                                                                  |
+| 2026-07-23    | Review UI (Phase 4, Exploration 5-B) — TanStack Query + local snapshot iteration, self-grade + AI grading; fixed Gemini thinking-token truncation in eval                                                                                                                                    |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]

@@ -24,6 +24,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const navItems = [
     { href: '/dashboard', label: t('library') },
     { href: '/dashboard/save', label: t('save') },
+    { href: '/dashboard/review', label: t('review') },
   ];
 
   return (

@@ -40,6 +40,7 @@ export class AnswerEvaluationService {
       const result = await this.generator.generateText(prompt, {
         temperature: 0.2,
         maxTokens: 512,
+        json: true,
       });
       await this.logCall(userId, result, true);
       return result;
