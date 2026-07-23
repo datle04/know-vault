@@ -45,14 +45,22 @@ export const evaluateAnswerV1: PromptTemplate<
         }
     `,
   parseResponse: (raw: string): AnswerEvaluation => {
-    const cleaned = raw.replace(/```json\s*|\s*```/g, '').trim();
-    const parsed = JSON.parse(cleaned) as Partial<AnswerEvaluation>;
+    // Grab the outermost { ... } — tolerates fences / prose around the JSON.
+    const start = raw.indexOf('{');
+    const end = raw.lastIndexOf('}');
+    if (start === -1 || end === -1 || end < start) {
+      throw new Error(
+        `AI evaluation returned no JSON object. Raw: ${raw.slice(0, 300)}`,
+      );
+    }
+    // Strip trailing commas before } or ] that models sometimes emit.
+    const json = raw.slice(start, end + 1).replace(/,(\s*[}\]])/g, '$1');
+    const parsed = JSON.parse(json) as Partial<AnswerEvaluation>;
 
     const rounded = Math.round(Number(parsed.quality));
     if (Number.isNaN(rounded)) {
       throw new Error('AI evaluation returned a non-numeric quality');
     }
-    // Clamp defensively - the LLM can drift outside 0-5.
     const quality = Math.min(MAX_QUALITY, Math.max(MIN_QUALITY, rounded));
 
     return {
