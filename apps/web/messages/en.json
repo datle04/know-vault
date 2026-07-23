@@ -66,11 +66,45 @@
   "nav": {
     "library": "Library",
     "save": "Save Article",
+    "review": "Review",
     "logout": "Logout"
   },
   "common": {
     "loading": "Loading...",
     "error": "Something went wrong",
     "cancel": "Cancel"
+  },
+  "reviews": {
+    "title": "Daily Review",
+    "loading": "Loading your reviews...",
+    "empty": "You're all caught up. No reviews due right now.",
+    "backToLibrary": "Back to library",
+    "progress": "{current} of {total}",
+    "answerPlaceholder": "Type your answer, or reveal to self-grade...",
+    "revealButton": "Reveal & self-grade",
+    "aiCheckButton": "Check with AI",
+    "aiGrading": "Grading your answer...",
+    "aiFeedbackLabel": "AI feedback",
+    "expectedAnswerLabel": "Expected answer",
+    "gradePrompt": "How well did you recall this?",
+    "nextButton": "Next",
+    "doneTitle": "Review complete",
+    "doneSubtitle": "Great work — come back tomorrow for more.",
+    "grades": {
+      "0": "Blackout",
+      "1": "Wrong",
+      "2": "Almost",
+      "3": "Hard",
+      "4": "Good",
+      "5": "Perfect"
+    },
+    "difficulty": {
+      "EASY": "Easy",
+      "MEDIUM": "Medium",
+      "HARD": "Hard"
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }
