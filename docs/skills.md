@@ -491,6 +491,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `apps/web/src/app/(dashboard)/` — Authenticated route group
 - `apps/web/src/app/layout.tsx` — Root layout
 - `apps/web/src/app/(dashboard)/dashboard/review/page.tsx` — client review flow with loading/error/empty/done states
+- `apps/web/src/app/(dashboard)/dashboard/concepts/page.tsx` + `[id]/page.tsx` — list + dynamic-route detail (debounced search, parallel queries via useParams)
 
 **What to look for:**
 
@@ -513,6 +514,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `apps/web/src/lib/api.ts` — Axios with auto-refresh interceptors
 - `apps/web/src/hooks/useReviews.ts` — review queue (useQuery) + self-grade / AI grading (useMutation); page iterates a session snapshot via local useState (server-vs-local state split)
 - `apps/web/src/components/reviews/ReviewCard.tsx` — small UI state machine; `key={reviewId}` resets card state per question
+- `apps/web/src/hooks/useConcepts.ts` — debounced list query + dependent detail/related/similar queries (`enabled: !!id`)
 
 **What to look for:**
 
@@ -839,5 +841,6 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-07-16    | Concept graph API (Phase 4) — derived co-occurrence edges, route-order regression test; ADR-0009                                                                                                                                                                                             |
 | 2026-07-21    | Concept vector similarity (Phase 4 Approach B) — pgvector `<=>`, `/similar` endpoint, concept embedding + backfill; ADR-0010 (revises 0009)                                                                                                                                                  |
 | 2026-07-23    | Review UI (Phase 4, Exploration 5-B) — TanStack Query + local snapshot iteration, self-grade + AI grading; fixed Gemini thinking-token truncation in eval                                                                                                                                    |
+| 2026-07-23    | Concepts UI (Phase 4) — list + detail showing co-occurrence /related vs vector /similar side by side; debounced search, dependent queries                                                                                                                                                    |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]

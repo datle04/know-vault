@@ -25,6 +25,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { href: '/dashboard', label: t('library') },
     { href: '/dashboard/save', label: t('save') },
     { href: '/dashboard/review', label: t('review') },
+    { href: '/dashboard/concepts', label: t('concepts') },
   ];
 
   return (
