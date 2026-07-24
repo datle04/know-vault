@@ -82,8 +82,15 @@ relatedness works from the first article; no sync/backfill machinery.
   related. Tuning belongs with the AI quality work (Phase 8).
 - **Strength scales differ** — co-occurrence `n/(n+1)` and cosine similarity are
   both in [0,1] but not directly comparable; do not rank across sources.
-- **Quality is unmeasured** — precision/recall of each approach on labelled
-  pairs is future work; this ADR argues the trade-off qualitatively.
+- **Graph readability:** the circular layout places every node on the perimeter,
+  so edges cut across the centre — at ~25 concepts the graph reads as a hairball.
+  Mitigated for now by a higher graph-only threshold and a legend that doubles as
+  an edge-type toggle; the real fix is a force-directed layout. All levers stay
+  local to `ConceptGraph.tsx` thanks to the encapsulation boundary. Tracked in #18.
+- **The graph threshold is stricter than the observed gap:** the signal/noise gap
+  measured above was ~0.63, but the graph uses similarity >= 0.68
+  (`MAX_VECTOR_DISTANCE = 0.32`) purely for legibility. `/similar` still uses the
+  unfiltered top-K — a display decision, not a change to what counts as related.
 
 ## Observed example (real corpus, 2026-07-21)
 

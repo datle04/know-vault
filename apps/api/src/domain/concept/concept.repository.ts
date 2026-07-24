@@ -38,7 +38,7 @@ export interface GraphEdge {
   targetId: string;
   relation: string;
   strength: number;
-  source: 'CO_OCCURRENCE' | 'USER_CREATED';
+  source: 'CO_OCCURRENCE' | 'USER_CREATED' | 'VECTOR';
 }
 
 export interface ConceptGraph {

@@ -207,6 +207,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/src/modules/search/semantic-search.service.ts` ⏳
 - `apps/api/prisma/migrations/` — Migration adding pgvector extension
 - `docs/performance/vector-search-benchmarks.md` ⏳
+- `findGraph` semantic edges — all-pairs pgvector similarity above a threshold, added only for pairs co-occurrence misses, so the graph shows what the semantic layer adds
 
 **What to look for:**
 
@@ -492,6 +493,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `apps/web/src/app/layout.tsx` — Root layout
 - `apps/web/src/app/(dashboard)/dashboard/review/page.tsx` — client review flow with loading/error/empty/done states
 - `apps/web/src/app/(dashboard)/dashboard/concepts/page.tsx` + `[id]/page.tsx` — list + dynamic-route detail (debounced search, parallel queries via useParams)
+- `apps/web/src/app/(dashboard)/dashboard/concepts/graph/page.tsx` — graph route (static segment resolves ahead of `[id]` automatically)
 
 **What to look for:**
 
@@ -842,5 +844,6 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-07-21    | Concept vector similarity (Phase 4 Approach B) — pgvector `<=>`, `/similar` endpoint, concept embedding + backfill; ADR-0010 (revises 0009)                                                                                                                                                  |
 | 2026-07-23    | Review UI (Phase 4, Exploration 5-B) — TanStack Query + local snapshot iteration, self-grade + AI grading; fixed Gemini thinking-token truncation in eval                                                                                                                                    |
 | 2026-07-23    | Concepts UI (Phase 4) — list + detail showing co-occurrence /related vs vector /similar side by side; debounced search, dependent queries                                                                                                                                                    |
+| 2026-07-23    | Knowledge graph viz (Phase 4 complete) — React Flow behind a `<ConceptGraph />` boundary, semantic edges for pairs co-occurrence misses, legend-as-toggle; readability tracked in #18                                                                                                        |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]

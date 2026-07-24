@@ -23,9 +23,16 @@ interface EdgeRow {
   targetId: string;
   shared: number;
 }
+interface VectorEdgeRow {
+  sourceId: string;
+  targetId: string;
+  similarity: number;
+}
 
 const MAX_NEIGHBOURS = 20;
 const MAX_GRAPH_EDGES = 500;
+/** similarity >= 0.63 — the signal/noise gap observed in ADR-0010. */
+const MAX_VECTOR_DISTANCE = 0.32;
 
 @Injectable()
 export class PrismaConceptRepository implements IConceptRepository {
@@ -211,6 +218,39 @@ export class PrismaConceptRepository implements IConceptRepository {
       manualEdges.map((e) => this.pairKey(e.sourceId, e.targetId)),
     );
 
+    // Semantic edges the co-occurrence signal cannot see. Only pairs with no
+    // existing edge are added, so every VECTOR edge on the graph is something
+    // co-occurrence missed (see ADR-0010).
+    const vectorRows = await this.prisma.$queryRaw<VectorEdgeRow[]>`
+      SELECT c1.id AS "sourceId",
+             c2.id AS "targetId",
+             (1 - (c1.embedding <=> c2.embedding)) AS similarity
+      FROM "Concept" c1
+      JOIN "Concept" c2
+        ON c1.id < c2.id AND c2."userId" = ${userId}
+      WHERE c1."userId" = ${userId}
+        AND c1.embedding IS NOT NULL
+        AND c2.embedding IS NOT NULL
+        AND (c1.embedding <=> c2.embedding) <= ${MAX_VECTOR_DISTANCE}
+      ORDER BY (c1.embedding <=> c2.embedding) ASC
+      LIMIT ${MAX_GRAPH_EDGES}
+    `;
+
+    const connectedPairs = new Set([
+      ...manualEdges.map((e) => this.pairKey(e.sourceId, e.targetId)),
+      ...derivedEdges.map((e) => this.pairKey(e.sourceId, e.targetId)),
+    ]);
+
+    const semanticEdges: GraphEdge[] = vectorRows
+      .filter((r) => !connectedPairs.has(this.pairKey(r.sourceId, r.targetId)))
+      .map((r) => ({
+        sourceId: r.sourceId,
+        targetId: r.targetId,
+        relation: 'RELATED',
+        strength: r.similarity,
+        source: 'VECTOR' as const,
+      }));
+
     return {
       nodes,
       edges: [
@@ -218,6 +258,7 @@ export class PrismaConceptRepository implements IConceptRepository {
         ...derivedEdges.filter(
           (e) => !manualPairs.has(this.pairKey(e.sourceId, e.targetId)),
         ),
+        ...semanticEdges,
       ],
     };
   }
