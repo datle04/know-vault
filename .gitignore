@@ -41,3 +41,6 @@ apps/api/prisma/test.db
 
 # Personal learning notes — local only, not part of the codebase
 .learning/
+
+# Agent skills: vendored content, restored from skills-lock.json
+.agents/
