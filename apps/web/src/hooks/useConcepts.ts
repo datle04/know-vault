@@ -68,3 +68,31 @@ export function useConceptSimilar(id: string) {
     enabled: !!id,
   });
 }
+
+export interface GraphNode {
+  id: string;
+  name: string;
+  customColor: string | null;
+  articleCount: number;
+}
+
+export interface GraphEdge {
+  sourceId: string;
+  targetId: string;
+  relation: string;
+  strength: number;
+  source: 'CO_OCCURRENCE' | 'USER_CREATED' | 'VECTOR';
+}
+
+export interface ConceptGraphData {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+export function useConceptGraph() {
+  return useQuery<ConceptGraphData>({
+    queryKey: ['concepts', 'graphs'],
+    queryFn: () => api.get<ConceptGraphData>('/concepts/graph').then((r) => r.data),
+    staleTime: 60_000,
+  });
+}

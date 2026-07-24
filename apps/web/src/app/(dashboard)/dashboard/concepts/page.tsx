@@ -21,7 +21,15 @@ export default function ConceptsPage() {
 
   return (
     <div className="mx-auto max-w-5xl p-6">
-      <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">{t('listTitle')}</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">{t('listTitle')}</h1>
+        <Link
+          href="/dashboard/concepts/graph"
+          className="shrink-0 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800"
+        >
+          {t('graphLink')}
+        </Link>
+      </div>
 
       <input
         type="search"

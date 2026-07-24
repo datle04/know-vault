@@ -125,6 +125,12 @@
       "USER_CREATED": "you linked",
       "VECTOR": "semantic"
     },
+    "graphTitle": "Knowledge Graph",
+    "graphLink": "View graph",
+    "graphEmpty": "Not enough concepts to build a graph yet.",
+    "legendCoOccurrence": "Co-occurrence",
+    "legendVector": "Semantic",
+    "legendUser": "Your link",
     "loading": "Loading...",
     "error": "Something went wrong."
   }
