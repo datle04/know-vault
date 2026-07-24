@@ -121,4 +121,32 @@ describe('PrismaConceptRepository', () => {
       expect(await repo.deleteLink('c1', 'c2', 'user-id')).toBe(true);
     });
   });
+
+  describe('findGraph()', () => {
+    it('adds semantic edges only for pairs co-occurrence does not already connect', async () => {
+      mockPrisma.concept.findMany.mockResolvedValue([
+        { id: 'a', name: 'A', customColor: null, _count: { articles: 1 } },
+        { id: 'b', name: 'B', customColor: null, _count: { articles: 1 } },
+        { id: 'c', name: 'C', customColor: null, _count: { articles: 1 } },
+      ]);
+      mockPrisma.conceptLink.findMany.mockResolvedValue([]);
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([{ sourceId: 'a', targetId: 'b', shared: 2 }])
+        .mockResolvedValueOnce([
+          { sourceId: 'a', targetId: 'b', similarity: 0.9 }, // already linked → skipped
+          { sourceId: 'a', targetId: 'c', similarity: 0.7 }, // new → kept
+        ]);
+
+      const graph = await repo.findGraph('user-id');
+
+      expect(graph.nodes).toHaveLength(3);
+      const vectorEdges = graph.edges.filter((e) => e.source === 'VECTOR');
+      expect(vectorEdges).toHaveLength(1);
+      expect(vectorEdges[0]).toMatchObject({
+        sourceId: 'a',
+        targetId: 'c',
+        strength: 0.7,
+      });
+    });
+  });
 });
