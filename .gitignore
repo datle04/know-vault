@@ -44,3 +44,4 @@ apps/api/prisma/test.db
 
 # Agent skills: vendored content, restored from skills-lock.json
 .agents/
+AGENTs.md
