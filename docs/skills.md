@@ -517,6 +517,9 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `apps/web/src/hooks/useReviews.ts` — review queue (useQuery) + self-grade / AI grading (useMutation); page iterates a session snapshot via local useState (server-vs-local state split)
 - `apps/web/src/components/reviews/ReviewCard.tsx` — small UI state machine; `key={reviewId}` resets card state per question
 - `apps/web/src/hooks/useConcepts.ts` — debounced list query + dependent detail/related/similar queries (`enabled: !!id`)
+- `apps/web/src/components/reviews/ReviewCard.spec.tsx` + `.../review/page.spec.tsx` — component + page tests (Vitest + Testing Library); mock hook/child to isolate logic state.
+- `apps/web/src/components/concepts/graph-layout.spec.ts` — pure layout/edge-style functions extracted from the React Flow component
+- `apps/web/src/lib/api.spec.ts` — axios interceptor: 401 → refresh → retry, and refresh-fail → clear + redirect (axios-mock-adapter)
 
 **What to look for:**
 
@@ -845,5 +848,6 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-07-23    | Review UI (Phase 4, Exploration 5-B) — TanStack Query + local snapshot iteration, self-grade + AI grading; fixed Gemini thinking-token truncation in eval                                                                                                                                    |
 | 2026-07-23    | Concepts UI (Phase 4) — list + detail showing co-occurrence /related vs vector /similar side by side; debounced search, dependent queries                                                                                                                                                    |
 | 2026-07-23    | Knowledge graph viz (Phase 4 complete) — React Flow behind a `<ConceptGraph />` boundary, semantic edges for pairs co-occurrence misses, legend-as-toggle; readability tracked in #18                                                                                                        |
+| 2026-07-29    | Frontend test suite (Vitest + Testing Library) — closed the 0-test gap on Phase 4 UI (ReviewCard, review page, graph-layout, api interceptor; 20 tests). passWithNoTests off so a wiped suite fails CI.                                                                                      |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]
