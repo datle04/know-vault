@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import messages from '../../../messages/en.json';
 import { ReviewCard } from './ReviewCard';
-import { useAiGradeReview, useSelfGradeReview, type DueReview } from '@/hooks/useReviews';
+import type { DueReview } from '@/hooks/useReviews';
 
 const { selfGradeMutate, aiGradeMutate } = vi.hoisted(() => ({
   selfGradeMutate: vi.fn(),
