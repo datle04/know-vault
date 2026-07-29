@@ -6,45 +6,17 @@ import { useTranslations } from 'next-intl';
 import { ReactFlow, Background, Controls, type Edge, type Node } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { ConceptGraphData, GraphEdge } from '@/hooks/useConcepts';
+import {
+  FALLBACK_COLOR,
+  CO_OCCURRENCE_COLOR,
+  VECTOR_COLOR,
+  USER_COLOR,
+  edgeStyle,
+  circularPosition,
+} from './graph-layout';
 
 interface ConceptGraphProps {
   data: ConceptGraphData;
-}
-
-const FALLBACK_COLOR = '#94a3b8';
-const CO_OCCURRENCE_COLOR = '#94a3b8';
-const VECTOR_COLOR = '#a855f7';
-const USER_COLOR = '#2563eb';
-
-/**
- * Edge appearance encodes the signal it came from, so the source of a
- * connection is readable at a glance. Width scales with strength.
- */
-function edgeStyle(edge: GraphEdge) {
-  const width = 1 + edge.strength * 2;
-  switch (edge.source) {
-    case 'USER_CREATED':
-      return { stroke: USER_COLOR, strokeWidth: width + 1 };
-    case 'VECTOR':
-      return {
-        stroke: VECTOR_COLOR,
-        strokeWidth: width,
-        strokeDasharray: '6 4',
-      };
-    default:
-      return { stroke: CO_OCCURRENCE_COLOR, strokeWidth: width };
-  }
-}
-
-/**
- * React Flow renders nodes where you put them — it has no built-in layout.
- * The API returns relationships only, so we compute positions here. A circle
- * is deliberately the simplest readable layout (no physics simulation).
- */
-function circularPosition(index: number, total: number) {
-  const radius = Math.max(180, total * 28);
-  const angle = (index / Math.max(total, 1)) * 2 * Math.PI;
-  return { x: radius * Math.cos(angle), y: radius * Math.sin(angle) };
 }
 
 export function ConceptGraph({ data }: ConceptGraphProps) {
