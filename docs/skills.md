@@ -36,6 +36,8 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/src/domain/article/article.repository.ts` — Repository interface + DI token (port; lives in domain)
 - `apps/api/src/infrastructure/persistence/prisma-article.repository.ts` — Adapter with toDomain/toPersistence mappers
 - `apps/api/src/domain/concept/` — ConceptLink invariants, LinkRelation VO
+- `apps/api/src/domain/note/note.entity.ts` — invariants the schema cannot express: content non-empty after trim, and a note on a highlight must name its article
+- `apps/api/src/domain/note/note.repository.ts` — `NoteSaveResult` union so permission and uniqueness failures stay distinct (ADR-0013)
 
 **What to look for:**
 
@@ -46,12 +48,15 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `article-status.vo.ts` — static singletons, private constructor, equality by value
 - Zero `@Injectable()` decorators in `apps/api/src/domain/` (verified)
 - Zero Prisma imports in `apps/api/src/domain/` (verified)
+- `note.entity.ts` `replaceUserTags()` — keeps `AI_SUGGESTED` tags when user tags are replaced, so editing a note cannot silently discard pending AI suggestions
+- `note.entity.ts` `tags` getter returns a copy — the entity's collection cannot be mutated from outside
 
 **Related ADRs:**
 
 - `docs/adr/0001-initial-stack-choices.md` — Stack rationale including NestJS (DDD-friendly module system)
 - `docs/adr/0003-vitest-over-jest.md` — Testing framework for domain layer tests
 - `docs/adr/0006-repository-pattern.md` — Exploration 4-B: direct Prisma → repository, CQRS-lite split
+- `docs/adr/0013-cross-aggregate-reference-validation.md` — foreign ids in a request body confirmed at the repository boundary before any write
 
 ---
 
@@ -433,6 +438,8 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `apps/api/src/common/guards/user-throttler.guard.ts` — Per-user / per-IP rate limit tracker (A07)
 - `apps/api/src/common/rate-limits.ts` — Declarative per-route limits (auth brute-force, AI quota)
 - `apps/api/src/main.ts` — Helmet security headers + production-only `trust proxy` (A05)
+- `apps/api/src/infrastructure/persistence/prisma-note.repository.ts` `referencesBelongToUser()` — foreign ids in a request body confirmed against the token user before any write; a cross-user `articleId` is rejected with 404, not 403, so the endpoint is not an enumeration oracle (A01, ADR-0013)
+- `apps/api/src/modules/notes/notes.controller.spec.ts` — asserts `forbidNonWhitelisted` rejects a body carrying `userId` at the HTTP boundary (A01)
 
 **What to look for (per OWASP item):**
 
@@ -860,5 +867,6 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-07-23    | Knowledge graph viz (Phase 4 complete) — React Flow behind a `<ConceptGraph />` boundary, semantic edges for pairs co-occurrence misses, legend-as-toggle; readability tracked in #18                                                                                                                                                         |
 | 2026-07-29    | Frontend test suite (Vitest + Testing Library) — closed the 0-test gap on Phase 4 UI (ReviewCard, review page, graph-layout, api interceptor; 20 tests). passWithNoTests off so a wiped suite fails CI.                                                                                                                                       |
 | 2026-11-28    | Phase 5 PR 1 — article reader; found and fixed a stored-content defect (Readability `textContent` glued words across block boundaries, breaking FTS tokens, wordCount, chunking and AI prompts). Content now Markdown; ADR-0011. Orphan concept cleanup at delete time; ADR-0012. Added `docs/runbook.md`. Expanded Database Design evidence. |
+| 2026-11-28    | Phase 5 PR 2 — notes API (5 endpoints, PRD 6.5). Note aggregate with invariants the schema cannot express; cross-aggregate reference validation at the repository boundary with 404-not-403 to avoid an enumeration oracle; ADR-0013. Expanded DDD + OWASP A01 evidence.                                                                      |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]

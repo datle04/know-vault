@@ -10,6 +10,7 @@ import { ArticlesModule } from './modules/articles/articles.module.js';
 import { ExtensionModule } from './modules/extension/extension.module.js';
 import { ReviewsModule } from './modules/reviews/reviews.module.js';
 import { ConceptsModule } from './modules/concepts/concepts.module.js';
+import { NotesModule } from './modules/notes/notes.module.js';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { ConceptsModule } from './modules/concepts/concepts.module.js';
     ExtensionModule,
     ReviewsModule,
     ConceptsModule,
+    NotesModule,
   ],
   providers: [
     // Order matters: JwtAuthGuard populates req.user, which the throttler then
