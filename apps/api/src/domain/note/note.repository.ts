@@ -31,10 +31,6 @@ export interface INoteRepository {
   findDetailForUser(id: string, userId: string): Promise<NoteSummary | null>;
   findAllByUser(userId: string, filters: NoteFilters): Promise<NoteSummary[]>;
 
-  /**
-   * Creates or updates, and syncs the tag rows.
-   * Returns false when articleId, highlightId or a conceptId is not the user's.
-   */
   /** Creates or updates, and syncs the tag rows. */
   save(note: Note, userId: string): Promise<NoteSaveResult>;
 

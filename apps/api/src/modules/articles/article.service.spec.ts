@@ -9,6 +9,7 @@ import { Article } from '../../domain/article/article.entity.js';
 import { ArticleUrl } from '../../domain/article/article-url.vo.js';
 import { ArticleStatus } from '../../domain/article/article-status.vo.js';
 import { CONCEPT_REPOSITORY } from '../../domain/concept/concept.repository.js';
+import { HIGHLIGHT_REPOSITORY } from '../../domain/highlight/highlight.repository.js';
 
 const makeArticle = (overrides: { userId?: string; id?: string } = {}) =>
   Article.reconstitute({
@@ -54,6 +55,12 @@ const mockConceptRepo = {
   deleteOrphaned: vi.fn(),
 };
 
+const mockHighlightRepo = {
+  create: vi.fn(),
+  findAllByArticle: vi.fn(),
+  delete: vi.fn(),
+};
+
 describe('ArticlesService', () => {
   let service: ArticlesService;
 
@@ -62,6 +69,7 @@ describe('ArticlesService', () => {
     mockProcessor.process.mockResolvedValue(undefined);
     mockRepo.save.mockResolvedValue(undefined);
     mockRepo.delete.mockResolvedValue(undefined);
+    mockHighlightRepo.findAllByArticle.mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -70,6 +78,7 @@ describe('ArticlesService', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: ArticleProcessorService, useValue: mockProcessor },
         { provide: CONCEPT_REPOSITORY, useValue: mockConceptRepo },
+        { provide: HIGHLIGHT_REPOSITORY, useValue: mockHighlightRepo },
       ],
     }).compile();
 

@@ -20,6 +20,11 @@ import {
   CONCEPT_REPOSITORY,
   IConceptRepository,
 } from '../../domain/concept/concept.repository.js';
+import {
+  HIGHLIGHT_REPOSITORY,
+  IHighlightRepository,
+} from '../../domain/highlight/highlight.repository.js';
+import { toHighlightResponse } from '../highlights/highlight-response.js';
 
 type ArticleRecord = {
   id: string;
@@ -46,6 +51,8 @@ export class ArticlesService {
     private readonly articles: IArticleRepository,
     @Inject(CONCEPT_REPOSITORY)
     private readonly concepts: IConceptRepository,
+    @Inject(HIGHLIGHT_REPOSITORY)
+    private readonly highlights: IHighlightRepository,
     // Read-model queries only (list + FTS). Command side goes through the repo
     private readonly prisma: PrismaService,
     private readonly processor: ArticleProcessorService,
@@ -93,7 +100,7 @@ export class ArticlesService {
       throw new NotFoundException({ errorCode: 'ARTICLE_NOT_FOUND' });
     }
 
-    return this.toDetail(article);
+    return await this.toDetail(article);
   }
 
   async delete(id: string, userId: string) {
@@ -216,7 +223,15 @@ export class ArticlesService {
     };
   }
 
-  private toDetail(article: Article) {
-    return { ...this.toSummary(article), content: article.content };
+  private async toDetail(article: Article) {
+    const highlights = await this.highlights.findAllByArticle(
+      article.id,
+      article.userId,
+    );
+    return {
+      ...this.toSummary(article),
+      content: article.content,
+      highlights: highlights.map(toHighlightResponse),
+    };
   }
 }

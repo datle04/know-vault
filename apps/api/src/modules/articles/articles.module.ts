@@ -6,9 +6,10 @@ import { AiModule } from '../ai/providers/ai.module.js';
 import { ARTICLE_REPOSITORY } from '../../domain/article/article.repository.js';
 import { PrismaArticleRepository } from '../../infrastructure/persistence/prisma-article.repository.js';
 import { ConceptsModule } from '../concepts/concepts.module.js';
+import { HighlightsModule } from '../highlights/highlights.module.js';
 
 @Module({
-  imports: [AiModule, ConceptsModule],
+  imports: [AiModule, ConceptsModule, HighlightsModule],
   controllers: [ArticlesController],
   providers: [
     ArticlesService,

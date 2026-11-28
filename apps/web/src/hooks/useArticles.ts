@@ -19,9 +19,20 @@ export interface Article {
   aiCost: number;
 }
 
-/** GET /articles/:id adds the full text; the list endpoint omits it as too large. */
+export interface Highlight {
+  id: string;
+  articleId: string;
+  startPos: number;
+  endPos: number;
+  text: string;
+  color: string;
+  createdAt: string;
+}
+
+/** GET /articles/:id adds the full text and the user's highlights. */
 export interface ArticleDetail extends Article {
   content: string;
+  highlights: Highlight[];
 }
 
 interface ArticleListResponse {
