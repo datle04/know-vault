@@ -16,6 +16,10 @@ import { ArticleUrl } from '../../domain/article/article-url.vo.js';
 import { SaveArticleDto } from './dto/save-article.dto.js';
 import { ListArticlesQueryDto } from './dto/list-articles-query.dto.js';
 import { ArticleProcessorService } from './article-processor.service.js';
+import {
+  CONCEPT_REPOSITORY,
+  IConceptRepository,
+} from '../../domain/concept/concept.repository.js';
 
 type ArticleRecord = {
   id: string;
@@ -40,6 +44,8 @@ export class ArticlesService {
   constructor(
     @Inject(ARTICLE_REPOSITORY)
     private readonly articles: IArticleRepository,
+    @Inject(CONCEPT_REPOSITORY)
+    private readonly concepts: IConceptRepository,
     // Read-model queries only (list + FTS). Command side goes through the repo
     private readonly prisma: PrismaService,
     private readonly processor: ArticleProcessorService,
@@ -98,6 +104,15 @@ export class ArticlesService {
     }
 
     await this.articles.delete(id);
+
+    // Article delete cascades ArticleConcept and Question, which can orphan
+    // concepts. See ADR-0012.
+    const removed = await this.concepts.deleteOrphaned(userId);
+    if (removed > 0) {
+      this.logger.log(
+        `Removed ${removed} orphaned concept(s) after deleting article ${id}`,
+      );
+    }
   }
 
   // Read side (CQRS-lite): direct Prisma, no entity hydration (see ADR-0006)

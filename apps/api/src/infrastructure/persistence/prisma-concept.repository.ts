@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { LinkRelation as PrismaLinkRelation } from '@prisma/client';
+import { LinkSource, LinkRelation as PrismaLinkRelation } from '@prisma/client';
 import { PrismaService } from './prisma.service.js';
 import {
   ConceptDetail,
@@ -33,6 +33,12 @@ const MAX_NEIGHBOURS = 20;
 const MAX_GRAPH_EDGES = 500;
 /** similarity >= 0.63 — the signal/noise gap observed in ADR-0010. */
 const MAX_VECTOR_DISTANCE = 0.32;
+
+/**
+ * Link kinds that keep a concept alive. AI_SUGGESTED is absent deliberately —
+ * see IConceptRepository.deleteOrphaned.
+ */
+const USER_INTENT_LINKS: LinkSource[] = ['USER_CREATED', 'USER_CONFIRMED'];
 
 @Injectable()
 export class PrismaConceptRepository implements IConceptRepository {
@@ -341,5 +347,19 @@ export class PrismaConceptRepository implements IConceptRepository {
   /** Order-independent key so A-B and B-A collapse to the same pair. */
   private pairKey(a: string, b: string): string {
     return a < b ? `${a}|${b}` : `${b}|${a}`;
+  }
+
+  async deleteOrphaned(userId: string): Promise<number> {
+    const { count } = await this.prisma.concept.deleteMany({
+      where: {
+        userId,
+        articles: { none: {} },
+        questions: { none: {} },
+        noteLinks: { none: {} },
+        outgoingLinks: { none: { source_type: { in: USER_INTENT_LINKS } } },
+        incomingLinks: { none: { source_type: { in: USER_INTENT_LINKS } } },
+      },
+    });
+    return count;
   }
 }

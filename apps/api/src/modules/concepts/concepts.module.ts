@@ -14,6 +14,6 @@ import { PrismaConceptRepository } from '../../infrastructure/persistence/prisma
     ConceptEmbeddingService,
     { provide: CONCEPT_REPOSITORY, useClass: PrismaConceptRepository },
   ],
-  exports: [ConceptEmbeddingService],
+  exports: [ConceptEmbeddingService, CONCEPT_REPOSITORY],
 })
 export class ConceptsModule {}
