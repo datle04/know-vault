@@ -47,7 +47,32 @@
       "loading": "Loading article...",
       "notFound": "Article not found.",
       "backToLibrary": "Back to library",
-      "openOriginal": "View original"
+      "openOriginal": "View original",
+      "highlights": {
+        "create": "Highlight selection",
+        "colors": {
+          "yellow": "Yellow",
+          "green": "Green",
+          "blue": "Blue",
+          "pink": "Pink"
+        },
+        "close": "Close",
+        "delete": "Delete highlight",
+        "confirm": "Delete",
+        "confirmDelete": "Delete this highlight?",
+        "confirmDeleteWithNote": "Delete this highlight? Your note stays, as an article note.",
+        "note": {
+          "label": "Highlight note",
+          "placeholder": "Add a note…",
+          "save": "Save note",
+          "remove": "Remove note"
+        },
+        "errors": {
+          "overlaps": "That passage overlaps a highlight you already made.",
+          "stale": "This article changed since it was opened. Reload the page and try again.",
+          "generic": "Could not save the highlight. Please try again."
+        }
+      }
     },
     "save": {
       "title": "Save Article",

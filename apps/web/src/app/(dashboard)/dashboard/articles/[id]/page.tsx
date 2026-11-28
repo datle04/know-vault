@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useArticle } from '@/hooks/useArticles';
-import { ArticleContent } from '@/components/articles/ArticleContent';
 import { ArticleStatusBadge } from '@/components/articles/ArticleStatusBadge';
+import { HighlightableArticle } from '@/components/articles/HighlightableArticle';
 
 export default function ArticleReaderPage() {
   const t = useTranslations('articles.reader');
@@ -58,7 +58,7 @@ export default function ArticleReaderPage() {
 
       <hr className="my-6 border-gray-200 dark:border-gray-700" />
 
-      <ArticleContent content={a.content} />
+      <HighlightableArticle articleId={a.id} content={a.content} highlights={a.highlights} />
     </article>
   );
 }

@@ -2,9 +2,12 @@
 
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { rehypeHighlights } from '@/lib/markdown/rehype-highlights';
+import type { HighlightRef } from '@/lib/markdown/highlight-segments';
 
 interface ArticleContentProps {
   content: string;
+  highlights?: readonly HighlightRef[];
 }
 
 /**
@@ -16,14 +19,19 @@ interface ArticleContentProps {
  * backend stores it unsanitised. Adding that plugin would make stored content
  * executable.
  */
-export function ArticleContent({ content }: ArticleContentProps) {
+export function ArticleContent({ content, highlights = [] }: ArticleContentProps) {
   return (
     <div
       className="prose prose-gray max-w-none dark:prose-invert
                  prose-headings:font-semibold prose-a:text-blue-600
                  dark:prose-a:text-blue-400 prose-img:rounded-lg"
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[[rehypeHighlights, { highlights }]]}
+      >
+        {content}
+      </ReactMarkdown>
     </div>
   );
 }
