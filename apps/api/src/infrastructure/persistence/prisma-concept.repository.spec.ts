@@ -5,7 +5,12 @@ import { ConceptLink } from '../../domain/concept/concept-link.entity.js';
 import { LinkRelation } from '../../domain/concept/link-relation.vo.js';
 
 const mockPrisma = {
-  concept: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn() },
+  concept: {
+    findMany: vi.fn(),
+    findFirst: vi.fn(),
+    count: vi.fn(),
+    deleteMany: vi.fn(),
+  },
   conceptLink: { findMany: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
   $queryRaw: vi.fn(),
 };
@@ -147,6 +152,46 @@ describe('PrismaConceptRepository', () => {
         targetId: 'c',
         strength: 0.7,
       });
+    });
+  });
+
+  describe('deleteOrphaned()', () => {
+    it('scopes to the user and requires every reference to be absent', async () => {
+      mockPrisma.concept.deleteMany.mockResolvedValue({ count: 2 });
+
+      const removed = await repo.deleteOrphaned('user-id');
+
+      expect(removed).toBe(2);
+      expect(mockPrisma.concept.deleteMany).toHaveBeenCalledWith({
+        where: {
+          userId: 'user-id',
+          articles: { none: {} },
+          questions: { none: {} },
+          noteLinks: { none: {} },
+          outgoingLinks: {
+            none: { source_type: { in: ['USER_CREATED', 'USER_CONFIRMED'] } },
+          },
+          incomingLinks: {
+            none: { source_type: { in: ['USER_CREATED', 'USER_CONFIRMED'] } },
+          },
+        },
+      });
+    });
+
+    // AI_SUGGESTED must not count as liveness, or AI-linked orphan pairs
+    // keep each other alive. See ADR-0012.
+    it('ignores AI_SUGGESTED links', async () => {
+      mockPrisma.concept.deleteMany.mockResolvedValue({ count: 0 });
+
+      await repo.deleteOrphaned('user-id');
+
+      const where = mockPrisma.concept.deleteMany.mock.calls[0]![0].where;
+      expect(where.outgoingLinks.none.source_type.in).not.toContain(
+        'AI_SUGGESTED',
+      );
+      expect(where.incomingLinks.none.source_type.in).not.toContain(
+        'AI_SUGGESTED',
+      );
     });
   });
 });

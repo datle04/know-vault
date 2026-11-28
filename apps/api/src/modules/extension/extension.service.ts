@@ -5,11 +5,15 @@ import { ArticleUrl } from '../../domain/article/article-url.vo.js';
 import { PrismaService } from '../../infrastructure/persistence/prisma.service.js';
 import { JSDOM } from 'jsdom';
 import { Readability } from '@mozilla/readability';
+import {
+  htmlToMarkdown,
+  countWords,
+} from '../../common/content/html-to-markdown.js';
 
 interface ExtractedContent {
   title: string;
-  text: string;
-  html?: string;
+  /** Article body as Markdown. Readability's textContent is unusable: see html-to-markdown.ts. */
+  markdown: string;
   author?: string;
   siteName?: string;
 }
@@ -43,9 +47,9 @@ export class ExtensionService {
     // Persist
     const { createHash } = await import('crypto');
     const contentHash = createHash('sha256')
-      .update(extracted.text)
+      .update(extracted.markdown)
       .digest('hex');
-    const wordCount = extracted.text.trim().split(/\s+/).length;
+    const wordCount = countWords(extracted.markdown);
 
     const article = await this.prisma.article.create({
       data: {
@@ -55,7 +59,7 @@ export class ExtensionService {
         title: extracted.title,
         author: extracted.author ?? null,
         siteName: extracted.siteName ?? null,
-        content: extracted.text,
+        content: extracted.markdown,
         contentHash,
         wordCount,
         readingTimeMin: Math.max(1, Math.round(wordCount / 200)),
@@ -83,8 +87,7 @@ export class ExtensionService {
     const parsed = reader.parse();
     return {
       title: parsed?.title || fallbackTitle || url, // || catches empty string
-      text: parsed?.textContent ?? '',
-      html: parsed?.content ?? html,
+      markdown: htmlToMarkdown(parsed?.content ?? html),
       author: parsed?.byline ?? undefined,
       siteName: parsed?.siteName ?? undefined,
     };

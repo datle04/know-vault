@@ -8,6 +8,7 @@ import { ARTICLE_REPOSITORY } from '../../domain/article/article.repository.js';
 import { Article } from '../../domain/article/article.entity.js';
 import { ArticleUrl } from '../../domain/article/article-url.vo.js';
 import { ArticleStatus } from '../../domain/article/article-status.vo.js';
+import { CONCEPT_REPOSITORY } from '../../domain/concept/concept.repository.js';
 
 const makeArticle = (overrides: { userId?: string; id?: string } = {}) =>
   Article.reconstitute({
@@ -49,6 +50,10 @@ const mockProcessor = {
   process: vi.fn().mockResolvedValue(undefined),
 };
 
+const mockConceptRepo = {
+  deleteOrphaned: vi.fn(),
+};
+
 describe('ArticlesService', () => {
   let service: ArticlesService;
 
@@ -64,6 +69,7 @@ describe('ArticlesService', () => {
         { provide: ARTICLE_REPOSITORY, useValue: mockRepo },
         { provide: PrismaService, useValue: mockPrisma },
         { provide: ArticleProcessorService, useValue: mockProcessor },
+        { provide: CONCEPT_REPOSITORY, useValue: mockConceptRepo },
       ],
     }).compile();
 
@@ -193,6 +199,24 @@ describe('ArticlesService', () => {
         NotFoundException,
       );
       expect(mockRepo.delete).not.toHaveBeenCalled();
+    });
+
+    it('sweeps orphaned concepts for the owner after deleting', async () => {
+      mockRepo.findById.mockResolvedValue(makeArticle());
+      mockConceptRepo.deleteOrphaned.mockResolvedValue(3);
+
+      await service.delete('article-id', 'user-id');
+
+      expect(mockConceptRepo.deleteOrphaned).toHaveBeenCalledWith('user-id');
+    });
+
+    it('does not sweep when the ownership check fails', async () => {
+      mockRepo.findById.mockResolvedValue(makeArticle({ userId: 'other' }));
+
+      await expect(service.delete('article-id', 'user-id')).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockConceptRepo.deleteOrphaned).not.toHaveBeenCalled();
     });
   });
 });

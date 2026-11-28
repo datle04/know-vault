@@ -8,6 +8,7 @@ import {
 import { extractConceptsV1 } from '../ai/prompt-templates/extract-concept.v1.js';
 import { generateQuestionsV1 } from '../ai/prompt-templates/generate-questions.v1.js';
 import { ConceptEmbeddingService } from '../concepts/concept-embedding.service.js';
+import { chunkContent } from '../../common/content/chunk-content.js';
 
 @Injectable()
 export class ArticleProcessorService {
@@ -36,7 +37,7 @@ export class ArticleProcessorService {
       });
 
       // Stage 2: Chunking
-      const chunks = this.chunkContent(article.content);
+      const chunks = chunkContent(article.content);
       await this.prisma.articleChunk.createMany({
         data: chunks.map((content, order) => ({
           articleId,
@@ -200,26 +201,6 @@ export class ArticleProcessorService {
       });
       throw error;
     }
-  }
-
-  private chunkContent(content: string): string[] {
-    // Simple paragraph-based chunking - target ~600 words per chunk
-    const paragraphs = content.split(/\n{2,}/);
-    const chunks: string[] = [];
-    let current = '';
-
-    for (const para of paragraphs) {
-      const combined = current ? `${current}\n\n${para}` : para;
-      if (combined.split(/\s+/).length > 600 && current) {
-        chunks.push(current.trim());
-        current = para;
-      } else {
-        current = combined;
-      }
-    }
-
-    if (current.trim()) chunks.push(current.trim());
-    return chunks.length > 0 ? chunks : [content];
   }
 
   private async logAICall(

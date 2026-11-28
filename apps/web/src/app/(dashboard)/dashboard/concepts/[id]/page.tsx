@@ -57,8 +57,13 @@ export default function ConceptDetailPage() {
           </h2>
           <ul className="mt-2 space-y-1">
             {c.articles.map((a) => (
-              <li key={a.id} className="text-sm text-gray-700 dark:text-gray-300">
-                {a.title}
+              <li key={a.id} className="text-sm">
+                <Link
+                  href={`/dashboard/articles/${a.id}`}
+                  className="text-gray-700 hover:underline dark:text-gray-300"
+                >
+                  {a.title}
+                </Link>
               </li>
             ))}
           </ul>

@@ -68,4 +68,18 @@ export interface IConceptRepository {
     targetId: string,
     userId: string,
   ): Promise<boolean>;
+
+  /**
+   * Deletes the user's concepts that nothing references any more, returning how
+   * many were removed.
+   *
+   * A concept is unreferenced when no article, question or note points at it and
+   * it has no link to another concept that the user made or confirmed. AI-
+   * suggested links do not count as liveness on purpose: without that rule, two
+   * concepts the pipeline linked to each other would keep each other alive
+   * forever, the way reference counting cannot collect a cycle.
+   *
+   * Scoped to one user: the sweep must never be able to reach another user's rows.
+   */
+  deleteOrphaned(userId: string): Promise<number>;
 }

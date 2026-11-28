@@ -2,11 +2,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
 // Types - match backend response shape
-interface Article {
+export interface Article {
   id: string;
   userId: string;
   url: string;
-  title: string | null;
+  urlHash: string;
+  title: string;
+  author: string | null;
+  siteName: string | null;
   status: 'PENDING' | 'PROCESSING' | 'PROCESSED' | 'FAILED';
   savedAt: string;
   processedAt: string | null;
@@ -14,6 +17,11 @@ interface Article {
   readingTimeMin: number;
   language: string;
   aiCost: number;
+}
+
+/** GET /articles/:id adds the full text; the list endpoint omits it as too large. */
+export interface ArticleDetail extends Article {
+  content: string;
 }
 
 interface ArticleListResponse {
@@ -50,6 +58,14 @@ export function useArticles(filters: ArticleFilters = {}) {
       );
       return hasInProgress ? 5000 : false;
     },
+  });
+}
+
+export function useArticle(id: string | undefined) {
+  return useQuery<ArticleDetail>({
+    queryKey: ['articles', id],
+    queryFn: () => api.get<ArticleDetail>(`/articles/${id}`).then((r) => r.data),
+    enabled: !!id,
   });
 }
 
