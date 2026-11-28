@@ -18,7 +18,6 @@ export class CreateNoteDto {
   // resolving which one would mean reading another aggregate here.
   @ValidateIf((o: CreateNoteDto) => o.highlightId !== undefined)
   @IsString()
-  @IsOptional()
   articleId?: string;
 
   @IsString()
