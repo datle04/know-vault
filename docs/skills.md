@@ -721,7 +721,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 
 ### Skill: Architecture Decision Records (ADRs)
 
-**Status:** 🟡 Partially evidenced (10 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurence edges, concept similarity vector)
+**Status:** ✅ Evidenced (14 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurrence edges, concept similarity vector, markdown content format, orphan concept cleanup, cross-aggregate reference validation, gamification layer)
 
 **Evidence locations:**
 
@@ -735,6 +735,11 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `docs/adr/0008-rate-limiting-strategy.md` — Per-user vs per-IP keys; honest limitations (fixed window, in-memory store, per-route buckets)
 - `docs/adr/0009-derived-vs-persisted-graph-edges.md` — Co-occurrence edges derived at read time vs persisted links; zero-backfill trade-off, user links override derived edges
 - `docs/adr/0010-concept-similarity-co-occurrence-vs-vector.md` — A/B: statistical vs semantic relatedness; revises ADR-0009 (derive vector at read time, don't persist)
+- `docs/adr/0011-article-content-as-markdown.md` — stored-format defect found by measuring real rows, with the four downstream consumers it was already breaking
+- `docs/adr/0012-orphan-concept-cleanup.md` — referential garbage: the predicate, reference cycles, delete-time sweep vs periodic job vs read-time filter
+- `docs/adr/0013-cross-aggregate-reference-validation.md` — foreign ids in a request body; why 404 and not 403
+- `docs/adr/0014-gamification-layer.md` — reward layer over SM-2; three recommendations reversed by an audit of the real code
+- `docs/proposals/GAMIFICATION_PROPOSAL.md` §11 — the audit itself: 12 assumptions checked against the code, 3 found wrong, 2 found already solved
 
 **What to look for:**
 
@@ -743,6 +748,12 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - Consistent format (Context, Decision, Alternatives, Consequences)
 - Cross-references between related ADRs
 - Consequences section honest about trade-offs (both easier AND harder)
+- ADR-0014: a proposal audited before being accepted — D3, D7 and D8 all went
+  against the proposal's own recommendation because the code disagreed with its
+  assumptions; D5 was settled by stating a principle (the user must not decide
+  their own reward) that eliminated two of three options
+- ADR-0011 and ADR-0014 both separate pre-existing debt the new work merely
+  exposed (P1–P3) from the new work itself, rather than bundling the fixes in
 
 **Target:** 15+ ADRs by project completion. Quality over quantity.
 
@@ -868,5 +879,6 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-07-29    | Frontend test suite (Vitest + Testing Library) — closed the 0-test gap on Phase 4 UI (ReviewCard, review page, graph-layout, api interceptor; 20 tests). passWithNoTests off so a wiped suite fails CI.                                                                                                                                       |
 | 2026-11-28    | Phase 5 PR 1 — article reader; found and fixed a stored-content defect (Readability `textContent` glued words across block boundaries, breaking FTS tokens, wordCount, chunking and AI prompts). Content now Markdown; ADR-0011. Orphan concept cleanup at delete time; ADR-0012. Added `docs/runbook.md`. Expanded Database Design evidence. |
 | 2026-11-28    | Phase 5 PR 2 — notes API (5 endpoints, PRD 6.5). Note aggregate with invariants the schema cannot express; cross-aggregate reference validation at the repository boundary with 404-not-403 to avoid an enumeration oracle; ADR-0013. Expanded DDD + OWASP A01 evidence.                                                                      |
+| 2026-11-28    | Gamification G0 — audited 12 assumptions in `docs/proposals/GAMIFICATION_PROPOSAL.md` against the code (3 wrong, 2 already solved), settled 11 decisions, wrote ADR-0014. Found a pre-existing double-commit of SM-2 attempts (P1). ADR skill moved 🟡 → ✅ (14 ADRs).                                                                        |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]
