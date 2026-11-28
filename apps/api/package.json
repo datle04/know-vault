@@ -25,7 +25,9 @@
     "prisma:seed": "ts-node prisma/seed.ts",
     "prisma:generate": "prisma generate",
     "typecheck": "tsc --noEmit",
-    "backfill:concept-embeddings": "tsx scripts/backfill-concept-embeddings.ts"
+    "backfill:concept-embeddings": "tsx scripts/backfill-concept-embeddings.ts",
+    "backfill:article-markdown": "tsx scripts/backfill-article-markdown.ts",
+    "cleanup:orphan-concepts": "tsx scripts/cleanup-orphan-concepts.ts"
   },
   "dependencies": {
     "@google/genai": "^2.10.0",
@@ -48,7 +50,9 @@
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "reflect-metadata": "^0.2.0",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "turndown": "^7.2.5",
+    "turndown-plugin-gfm": "^1.0.2"
   },
   "devDependencies": {
     "@knowvault/eslint-config": "workspace:*",
@@ -63,6 +67,7 @@
     "@types/node": "^20.19.43",
     "@types/passport-jwt": "^4.0.1",
     "@types/supertest": "^6.0.0",
+    "@types/turndown": "^5.0.6",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
     "@vitest/coverage-v8": "^4.1.9",
