@@ -38,6 +38,8 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/src/domain/concept/` — ConceptLink invariants, LinkRelation VO
 - `apps/api/src/domain/note/note.entity.ts` — invariants the schema cannot express: content non-empty after trim, and a note on a highlight must name its article
 - `apps/api/src/domain/note/note.repository.ts` — `NoteSaveResult` union so permission and uniqueness failures stay distinct (ADR-0013)
+- `apps/api/src/domain/highlight/highlight-range.vo.ts` — half-open interval value object; the overlap rule exists in exactly one place
+- `apps/api/src/domain/highlight/highlight.entity.ts` — invariants split by what the entity can know: it owns `text.length === range.length`, exposes `matchesContent()` and `overlaps()` as predicates, and leaves the decisions to the caller
 
 **What to look for:**
 
@@ -50,6 +52,8 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - Zero Prisma imports in `apps/api/src/domain/` (verified)
 - `note.entity.ts` `replaceUserTags()` — keeps `AI_SUGGESTED` tags when user tags are replaced, so editing a note cannot silently discard pending AI suggestions
 - `note.entity.ts` `tags` getter returns a copy — the entity's collection cannot be mutated from outside
+- `highlight-color.ts` is a plain union with a type guard, not a class, while `article-status.vo.ts` is a class — behaviour decides the shape: `ArticleStatus.isPending()` guards a transition, a colour only has to be a member of a set
+- `highlight.entity.ts` deliberately does **not** check "no overlap": that invariant spans a set the entity does not hold, so it is enforced at the repository boundary and the deviation is argued in ADR-0015
 
 **Related ADRs:**
 
@@ -57,6 +61,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `docs/adr/0003-vitest-over-jest.md` — Testing framework for domain layer tests
 - `docs/adr/0006-repository-pattern.md` — Exploration 4-B: direct Prisma → repository, CQRS-lite split
 - `docs/adr/0013-cross-aggregate-reference-validation.md` — foreign ids in a request body confirmed at the repository boundary before any write
+- `docs/adr/0015-highlight-anchoring.md` — why the overlap invariant sits at the repository boundary rather than on an `Article` aggregate
 
 ---
 
@@ -315,12 +320,14 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 
 ### Skill: Property-Based Testing
 
-**Status:** ✅ Evidenced (Phase 4 — SM-2 algorithm); knowledge graph traversals still ⏳ (later in Phase 4)
+**Status:** ✅ Evidenced (Phase 4 — SM-2 algorithm; expanded Phase 5 — highlight interval algebra, backend and frontend); knowledge graph traversals still ⏳ (later in Phase 4)
 
 **Evidence locations:**
 
 - `apps/api/src/domain/review/sm2.service.ts` — Pure SM-2 implementation under test
 - `apps/api/src/domain/review/sm2.service.spec.ts` — 6 example-based + 5 property-based tests (fast-check)
+- `apps/api/src/domain/highlight/highlight-range.vo.spec.ts` — half-open interval algebra: overlap is symmetric, reflexive, and false for separated **or merely adjacent** ranges
+- `apps/web/src/lib/markdown/highlight-segments.spec.ts` — splitting a text node at highlight boundaries always covers the node exactly, in order, with no empty segment
 - `apps/api/src/domain/concept/knowledge-graph.service.spec.ts` ⏳ (later in Phase 4)
 
 **What to look for:**
@@ -330,6 +337,9 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - 5 invariants asserted: interval ≥ 1; EF ≥ 1.3 floor; quality < 3 hard-resets interval & repetitions; quality ≥ 3 increments repetitions by 1; quality ≥ 4 never lowers EF
 - Properties verified for all valid inputs (not just examples)
 - Shrinking to minimal failing case when tests fail
+- `highlight-range.vo.spec.ts` `arbDisjointPair` — the generator produces `gap === 0` regularly, so the adjacency boundary is sampled on purpose; changing the overlap predicate from `<` to `<=` turns it red
+- `highlight-segments.spec.ts` — a property chosen so that a rendering bug cannot hide: if segments ever fail to tile the node, characters would be lost or duplicated on screen
+- "contains implies overlaps" uses an `if` rather than `fc.pre`, because independently generated ranges rarely satisfy the premise and a precondition would discard nearly every sample
 
 **Example property:**
 
@@ -440,6 +450,9 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `apps/api/src/main.ts` — Helmet security headers + production-only `trust proxy` (A05)
 - `apps/api/src/infrastructure/persistence/prisma-note.repository.ts` `referencesBelongToUser()` — foreign ids in a request body confirmed against the token user before any write; a cross-user `articleId` is rejected with 404, not 403, so the endpoint is not an enumeration oracle (A01, ADR-0013)
 - `apps/api/src/modules/notes/notes.controller.spec.ts` — asserts `forbidNonWhitelisted` rejects a body carrying `userId` at the HTTP boundary (A01)
+- `apps/api/src/infrastructure/persistence/prisma-highlight.repository.ts` — `Highlight` has no `userId`, so every read, write and delete joins through `article: { userId }`; the ownership check and the content needed to validate the anchor come from one query (A01)
+- `apps/api/src/modules/highlights/article-highlights.controller.spec.ts` — asserts a body smuggling `userId` **or** `articleId` is rejected 400; `articleId` comes only from the path (A01)
+- `apps/web/src/components/articles/ArticleContent.tsx` — `rehype-raw` deliberately absent so stored article Markdown can never render raw HTML; the highlight plugin injects `mark`/`span` into the hast tree instead of into the content string (A03)
 
 **What to look for (per OWASP item):**
 
@@ -537,6 +550,8 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `apps/web/src/components/reviews/ReviewCard.spec.tsx` + `.../review/page.spec.tsx` — component + page tests (Vitest + Testing Library); mock hook/child to isolate logic state.
 - `apps/web/src/components/concepts/graph-layout.spec.ts` — pure layout/edge-style functions extracted from the React Flow component
 - `apps/web/src/lib/api.spec.ts` — axios interceptor: 401 → refresh → retry, and refresh-fail → clear + redirect (axios-mock-adapter)
+- `apps/web/src/components/articles/HighlightableArticle.tsx` — ephemeral DOM-derived state (pending selection, open popover) kept in local `useState` while everything persisted goes through mutations; two server caches invalidated from one action because deleting a highlight also changes its note
+- `apps/web/src/hooks/useHighlights.ts`, `apps/web/src/hooks/useNotes.ts` — mutation hooks whose invalidation keys are chosen from what the write actually changes, not from where it was called
 
 **What to look for:**
 
@@ -545,6 +560,9 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - Mutations with proper cache invalidation
 - Optimistic updates where UX benefits
 - Auto-refresh of access tokens on 401
+- `useDeleteHighlight` invalidates `['notes']` as well as the article: `Note.highlightId` is `SetNull`, so a note the user never touched changes shape
+- `useNotes` invalidates the whole `['notes']` prefix rather than one filtered key, because the same note appears in several differently filtered lists
+- `HighlightPopover` is remounted with `key={active.id}` — the honest fix for state initialised from a prop, instead of syncing it in an effect
 
 **Multi-perspective evidence:**
 
@@ -721,7 +739,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 
 ### Skill: Architecture Decision Records (ADRs)
 
-**Status:** ✅ Evidenced (14 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurrence edges, concept similarity vector, markdown content format, orphan concept cleanup, cross-aggregate reference validation, gamification layer)
+**Status:** ⭐ Strong evidence (15 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurrence edges, concept similarity vector, markdown content format, orphan concept cleanup, cross-aggregate reference validation, gamification layer, highlight anchoring)
 
 **Evidence locations:**
 
@@ -739,6 +757,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `docs/adr/0012-orphan-concept-cleanup.md` — referential garbage: the predicate, reference cycles, delete-time sweep vs periodic job vs read-time filter
 - `docs/adr/0013-cross-aggregate-reference-validation.md` — foreign ids in a request body; why 404 and not 403
 - `docs/adr/0014-gamification-layer.md` — reward layer over SM-2; three recommendations reversed by an audit of the real code
+- `docs/adr/0015-highlight-anchoring.md` — anchoring in a Markdown coordinate space; four alternatives weighed, including W3C `TextQuoteSelector`, and the exact edge where the 1:1 offset mapping breaks
 - `docs/proposals/GAMIFICATION_PROPOSAL.md` §11 — the audit itself: 12 assumptions checked against the code, 3 found wrong, 2 found already solved
 
 **What to look for:**
@@ -754,6 +773,10 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
   their own reward) that eliminated two of three options
 - ADR-0011 and ADR-0014 both separate pre-existing debt the new work merely
   exposed (P1–P3) from the new work itself, rather than bundling the fixes in
+- ADR-0015 names the correct fix it did **not** apply — a PostgreSQL
+  `EXCLUDE USING gist` constraint for the overlap race — with the reason it is
+  unreachable at this scale, rather than leaving the race undocumented or
+  over-building for it
 
 **Target:** 15+ ADRs by project completion. Quality over quantity.
 
@@ -880,5 +903,6 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-11-28    | Phase 5 PR 1 — article reader; found and fixed a stored-content defect (Readability `textContent` glued words across block boundaries, breaking FTS tokens, wordCount, chunking and AI prompts). Content now Markdown; ADR-0011. Orphan concept cleanup at delete time; ADR-0012. Added `docs/runbook.md`. Expanded Database Design evidence. |
 | 2026-11-28    | Phase 5 PR 2 — notes API (5 endpoints, PRD 6.5). Note aggregate with invariants the schema cannot express; cross-aggregate reference validation at the repository boundary with 404-not-403 to avoid an enumeration oracle; ADR-0013. Expanded DDD + OWASP A01 evidence.                                                                      |
 | 2026-11-28    | Gamification G0 — audited 12 assumptions in `docs/proposals/GAMIFICATION_PROPOSAL.md` against the code (3 wrong, 2 already solved), settled 11 decisions, wrote ADR-0014. Found a pre-existing double-commit of SM-2 attempts (P1). ADR skill moved 🟡 → ✅ (14 ADRs).                                                                        |
+| 2026-11-28    | Phase 5 PR 3 — highlights (PRD 6.6). Anchoring in Markdown source offsets via hast `position.start.offset`, one rehype plugin serving both rendering and selection capture; ADR-0015. Property-Based Testing expanded to the frontend. ADR skill ✅ → ⭐ (15 ADRs).                                                                           |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]
