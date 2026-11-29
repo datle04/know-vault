@@ -127,6 +127,40 @@ describe('PrismaConceptRepository', () => {
     });
   });
 
+  describe('findNearestToVector()', () => {
+    it('maps rows to concept matches', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { id: 'c2', name: 'B-tree', similarity: 0.91 },
+      ]);
+
+      const matches = await repo.findNearestToVector([0.1, 0.2], 'user-id');
+
+      expect(matches).toEqual([{ id: 'c2', name: 'B-tree', similarity: 0.91 }]);
+    });
+
+    it('binds the article id as a parameter when scoped', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      await repo.findNearestToVector([0.1], 'user-id', {
+        articleId: 'article-1',
+      });
+
+      // The conditional clause arrives as a nested Sql object, so its own bound
+      // values have to be unwrapped. The id must be a value, not SQL text.
+      const isNested = (v: unknown): v is { values: unknown[] } =>
+        typeof v === 'object' &&
+        v !== null &&
+        Array.isArray((v as { values?: unknown }).values);
+
+      const values = mockPrisma.$queryRaw.mock.calls[0]?.slice(1) ?? [];
+      const bound = values.flatMap((v: unknown) =>
+        isNested(v) ? v.values : [v],
+      );
+
+      expect(bound).toContain('article-1');
+    });
+  });
+
   describe('findGraph()', () => {
     it('adds semantic edges only for pairs co-occurrence does not already connect', async () => {
       mockPrisma.concept.findMany.mockResolvedValue([

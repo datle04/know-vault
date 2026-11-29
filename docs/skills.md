@@ -38,6 +38,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/src/domain/concept/` — ConceptLink invariants, LinkRelation VO
 - `apps/api/src/domain/note/note.entity.ts` — invariants the schema cannot express: content non-empty after trim, and a note on a highlight must name its article
 - `apps/api/src/domain/note/note.repository.ts` — `NoteSaveResult` union so permission and uniqueness failures stay distinct (ADR-0013)
+- `apps/api/src/domain/note/note-tag.ts` + `note.entity.ts` — the three-state tag provenance (`USER_CREATED`, `AI_SUGGESTED`, `USER_CONFIRMED`) kept in the entity rather than inferred in a service, argued in ADR-0016
 - `apps/api/src/domain/highlight/highlight-range.vo.ts` — half-open interval value object; the overlap rule exists in exactly one place
 - `apps/api/src/domain/highlight/highlight.entity.ts` — invariants split by what the entity can know: it owns `text.length === range.length`, exposes `matchesContent()` and `overlaps()` as predicates, and leaves the decisions to the caller
 
@@ -50,7 +51,8 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `article-status.vo.ts` — static singletons, private constructor, equality by value
 - Zero `@Injectable()` decorators in `apps/api/src/domain/` (verified)
 - Zero Prisma imports in `apps/api/src/domain/` (verified)
-- `note.entity.ts` `replaceUserTags()` — keeps `AI_SUGGESTED` tags when user tags are replaced, so editing a note cannot silently discard pending AI suggestions
+- `note.entity.ts` `replaceConcepts()` — `conceptIds` is the complete set, and provenance is sticky: a concept the AI suggested becomes `USER_CONFIRMED` when kept and is deleted when left out, so confirmation and rejection are the same operation and suggestion precision stays measurable from the rows
+- `note.entity.ts` `suggestConcepts()` — a separate method rather than a loop over `tag()`, because `tag()` upgrades a tag's source and would therefore let a suggestion overwrite a concept the user chose themselves
 - `note.entity.ts` `tags` getter returns a copy — the entity's collection cannot be mutated from outside
 - `highlight-color.ts` is a plain union with a type guard, not a class, while `article-status.vo.ts` is a class — behaviour decides the shape: `ArticleStatus.isPending()` guards a transition, a colour only has to be a member of a set
 - `highlight.entity.ts` deliberately does **not** check "no overlap": that invariant spans a set the entity does not hold, so it is enforced at the repository boundary and the deviation is argued in ADR-0015
@@ -219,7 +221,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 
 ### Skill: Vector Search (pgvector)
 
-**Status:** 🟡 Partially evidenced (Phase 4 — concept similarity via pgvector `<=>`; article semantic search in Phase 6)
+**Status:** 🟡 Partially evidenced (Phase 4 — concept similarity via pgvector `<=>`; Phase 5 — text-to-concept suggestion; article semantic search in Phase 6)
 
 **Evidence locations:**
 
@@ -228,6 +230,8 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/prisma/migrations/` — Migration adding pgvector extension
 - `docs/performance/vector-search-benchmarks.md` ⏳
 - `findGraph` semantic edges — all-pairs pgvector similarity above a threshold, added only for pairs co-occurrence misses, so the graph shows what the semantic layer adds
+- `prisma-concept.repository.ts` `findNearestToVector()` — arbitrary-text-to-concept ranking: the query vector is a parameter, so the repository stays free of any AI dependency
+- `apps/api/src/modules/notes/note-concept-suggester.service.ts` — the note side of that query: embed, rank the note article's concepts first, widen only when that returns nothing
 
 **What to look for:**
 
@@ -237,6 +241,9 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - Embedding dimension matched to model (768 for Gemini text-embedding-004)
 - Query patterns: WHERE userId AND ORDER BY embedding distance
 - Cache hit ratio tracking for embeddings
+- `findNearestToVector` builds its optional article filter with `Prisma.sql` / `Prisma.empty`, not string concatenation, so a conditional clause in a raw query stays fully parameterised
+- `MAX_VECTOR_DISTANCE = 0.32` is shared with the graph's semantic edges — one definition of "semantically close", with the coupling stated in ADR-0016 rather than left implicit
+- The suggester never creates a concept, so vector search cannot introduce near-duplicate rows the graph would then draw as two nodes a very short edge apart
 
 ---
 
@@ -552,6 +559,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `apps/web/src/lib/api.spec.ts` — axios interceptor: 401 → refresh → retry, and refresh-fail → clear + redirect (axios-mock-adapter)
 - `apps/web/src/components/articles/HighlightableArticle.tsx` — ephemeral DOM-derived state (pending selection, open popover) kept in local `useState` while everything persisted goes through mutations; two server caches invalidated from one action because deleting a highlight also changes its note
 - `apps/web/src/hooks/useHighlights.ts`, `apps/web/src/hooks/useNotes.ts` — mutation hooks whose invalidation keys are chosen from what the write actually changes, not from where it was called
+- `apps/web/src/components/notes/NoteConceptTags.tsx` — chip state is a local draft of a server set; the mutation sends the whole set, and the component is remounted from the refetched tags rather than reconciling them
 
 **What to look for:**
 
@@ -563,6 +571,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `useDeleteHighlight` invalidates `['notes']` as well as the article: `Note.highlightId` is `SetNull`, so a note the user never touched changes shape
 - `useNotes` invalidates the whole `['notes']` prefix rather than one filtered key, because the same note appears in several differently filtered lists
 - `HighlightPopover` is remounted with `key={active.id}` — the honest fix for state initialised from a prop, instead of syncing it in an effect
+- `NoteConceptTags` uses the same fix with a derived key (`id:source` of every tag), so a saved change to the tag set remounts the draft instead of leaving it stale — the key is the data, not an id, because the id does not change when the tags do
 
 **Multi-perspective evidence:**
 
@@ -739,7 +748,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 
 ### Skill: Architecture Decision Records (ADRs)
 
-**Status:** ⭐ Strong evidence (15 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurrence edges, concept similarity vector, markdown content format, orphan concept cleanup, cross-aggregate reference validation, gamification layer, highlight anchoring)
+**Status:** ⭐ Strong evidence (16 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurrence edges, concept similarity vector, markdown content format, orphan concept cleanup, cross-aggregate reference validation, gamification layer, highlight anchoring, note-concept tagging)
 
 **Evidence locations:**
 
@@ -758,6 +767,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `docs/adr/0013-cross-aggregate-reference-validation.md` — foreign ids in a request body; why 404 and not 403
 - `docs/adr/0014-gamification-layer.md` — reward layer over SM-2; three recommendations reversed by an audit of the real code
 - `docs/adr/0015-highlight-anchoring.md` — anchoring in a Markdown coordinate space; four alternatives weighed, including W3C `TextQuoteSelector`, and the exact edge where the 1:1 offset mapping breaks
+- `docs/adr/0016-note-concept-tagging.md` — vector ranking over a generation prompt for suggestions; documents a defect in already-merged code that made the feature unreachable, and derives the batch-confirmation UI from the API semantics rather than presenting it as a design choice
 - `docs/proposals/GAMIFICATION_PROPOSAL.md` §11 — the audit itself: 12 assumptions checked against the code, 3 found wrong, 2 found already solved
 
 **What to look for:**
@@ -777,6 +787,10 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
   `EXCLUDE USING gist` constraint for the overlap race — with the reason it is
   unreachable at this scale, rather than leaving the race undocumented or
   over-building for it
+- ADR-0016 separates a decision from its consequence: batch confirmation of
+  suggestions is not presented as a UX preference but derived from the PATCH
+  semantics, with the endpoint pair that would remove the constraint named as
+  the first alternative to revisit
 
 **Target:** 15+ ADRs by project completion. Quality over quantity.
 
@@ -882,27 +896,28 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 
 ## Update log
 
-| Date          | What changed                                                                                                                                                                                                                                                                                                                                  |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Project start | Initial document created                                                                                                                                                                                                                                                                                                                      |
-| 2026-06-18    | Renamed "Container & Local Development" → "Containerization & Deployment"; removed incorrect docker-compose.yml reference per ADR-0002 and PRD Section 3.3; added "Database Branching Workflows (Neon)" skill entry; added cross-reference from "Database Design & Optimization" to ADR-0002                                                  |
-| 2026-06-19    | Phase 0 complete — marked CI/CD, Monorepo Management, ADRs as 🟡 Partially evidenced with specific evidence locations from Phase 0 commits                                                                                                                                                                                                    |
-| 2026-06-24    | Phase 1 complete — marked DDD, REST API, Auth/JWT as ✅ Evidenced; updated CI/CD, Database, Next.js, State Management, ADRs                                                                                                                                                                                                                   |
-| 2026-06-28    | Browser Extension skill ✅ Evidenced after Phase 3 completion; ADR-0005 added                                                                                                                                                                                                                                                                 |
-| 2026-07-01    | Property-Based Testing ✅ Evidenced (Phase 4 PR-1) — SM-2 algorithm with 5 fast-check invariants                                                                                                                                                                                                                                              |
-| 2026-07-02    | Repository pattern (Exploration 4-B) — expanded DDD + Database Design evidence; ADR-0006 added                                                                                                                                                                                                                                                |
-| 2026-07-04    | Review loop (Phase 4) — Review aggregate delegates to SM-2, ownership at repo boundary; queue + self-graded attempt endpoints                                                                                                                                                                                                                 |
-| 2026-07-07    | AI answer evaluation (Phase 4) — versioned evaluate-answer.v1 prompt with output clamping, AICallLog cost tracking; ADR-0007 added                                                                                                                                                                                                            |
-| 2026-07-13    | Rate limiting + Helmet — closed the security-baseline gap flagged in ADR-0007; per-user throttle tracker with cross-user isolation test; ADR-0008                                                                                                                                                                                             |
-| 2026-07-16    | Concept graph API (Phase 4) — derived co-occurrence edges, route-order regression test; ADR-0009                                                                                                                                                                                                                                              |
-| 2026-07-21    | Concept vector similarity (Phase 4 Approach B) — pgvector `<=>`, `/similar` endpoint, concept embedding + backfill; ADR-0010 (revises 0009)                                                                                                                                                                                                   |
-| 2026-07-23    | Review UI (Phase 4, Exploration 5-B) — TanStack Query + local snapshot iteration, self-grade + AI grading; fixed Gemini thinking-token truncation in eval                                                                                                                                                                                     |
-| 2026-07-23    | Concepts UI (Phase 4) — list + detail showing co-occurrence /related vs vector /similar side by side; debounced search, dependent queries                                                                                                                                                                                                     |
-| 2026-07-23    | Knowledge graph viz (Phase 4 complete) — React Flow behind a `<ConceptGraph />` boundary, semantic edges for pairs co-occurrence misses, legend-as-toggle; readability tracked in #18                                                                                                                                                         |
-| 2026-07-29    | Frontend test suite (Vitest + Testing Library) — closed the 0-test gap on Phase 4 UI (ReviewCard, review page, graph-layout, api interceptor; 20 tests). passWithNoTests off so a wiped suite fails CI.                                                                                                                                       |
-| 2026-11-28    | Phase 5 PR 1 — article reader; found and fixed a stored-content defect (Readability `textContent` glued words across block boundaries, breaking FTS tokens, wordCount, chunking and AI prompts). Content now Markdown; ADR-0011. Orphan concept cleanup at delete time; ADR-0012. Added `docs/runbook.md`. Expanded Database Design evidence. |
-| 2026-11-28    | Phase 5 PR 2 — notes API (5 endpoints, PRD 6.5). Note aggregate with invariants the schema cannot express; cross-aggregate reference validation at the repository boundary with 404-not-403 to avoid an enumeration oracle; ADR-0013. Expanded DDD + OWASP A01 evidence.                                                                      |
-| 2026-11-28    | Gamification G0 — audited 12 assumptions in `docs/proposals/GAMIFICATION_PROPOSAL.md` against the code (3 wrong, 2 already solved), settled 11 decisions, wrote ADR-0014. Found a pre-existing double-commit of SM-2 attempts (P1). ADR skill moved 🟡 → ✅ (14 ADRs).                                                                        |
-| 2026-11-28    | Phase 5 PR 3 — highlights (PRD 6.6). Anchoring in Markdown source offsets via hast `position.start.offset`, one rehype plugin serving both rendering and selection capture; ADR-0015. Property-Based Testing expanded to the frontend. ADR skill ✅ → ⭐ (15 ADRs).                                                                           |
+| Date          | What changed                                                                                                                                                                                                                                                                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project start | Initial document created                                                                                                                                                                                                                                                                                                                                               |
+| 2026-06-18    | Renamed "Container & Local Development" → "Containerization & Deployment"; removed incorrect docker-compose.yml reference per ADR-0002 and PRD Section 3.3; added "Database Branching Workflows (Neon)" skill entry; added cross-reference from "Database Design & Optimization" to ADR-0002                                                                           |
+| 2026-06-19    | Phase 0 complete — marked CI/CD, Monorepo Management, ADRs as 🟡 Partially evidenced with specific evidence locations from Phase 0 commits                                                                                                                                                                                                                             |
+| 2026-06-24    | Phase 1 complete — marked DDD, REST API, Auth/JWT as ✅ Evidenced; updated CI/CD, Database, Next.js, State Management, ADRs                                                                                                                                                                                                                                            |
+| 2026-06-28    | Browser Extension skill ✅ Evidenced after Phase 3 completion; ADR-0005 added                                                                                                                                                                                                                                                                                          |
+| 2026-07-01    | Property-Based Testing ✅ Evidenced (Phase 4 PR-1) — SM-2 algorithm with 5 fast-check invariants                                                                                                                                                                                                                                                                       |
+| 2026-07-02    | Repository pattern (Exploration 4-B) — expanded DDD + Database Design evidence; ADR-0006 added                                                                                                                                                                                                                                                                         |
+| 2026-07-04    | Review loop (Phase 4) — Review aggregate delegates to SM-2, ownership at repo boundary; queue + self-graded attempt endpoints                                                                                                                                                                                                                                          |
+| 2026-07-07    | AI answer evaluation (Phase 4) — versioned evaluate-answer.v1 prompt with output clamping, AICallLog cost tracking; ADR-0007 added                                                                                                                                                                                                                                     |
+| 2026-07-13    | Rate limiting + Helmet — closed the security-baseline gap flagged in ADR-0007; per-user throttle tracker with cross-user isolation test; ADR-0008                                                                                                                                                                                                                      |
+| 2026-07-16    | Concept graph API (Phase 4) — derived co-occurrence edges, route-order regression test; ADR-0009                                                                                                                                                                                                                                                                       |
+| 2026-07-21    | Concept vector similarity (Phase 4 Approach B) — pgvector `<=>`, `/similar` endpoint, concept embedding + backfill; ADR-0010 (revises 0009)                                                                                                                                                                                                                            |
+| 2026-07-23    | Review UI (Phase 4, Exploration 5-B) — TanStack Query + local snapshot iteration, self-grade + AI grading; fixed Gemini thinking-token truncation in eval                                                                                                                                                                                                              |
+| 2026-07-23    | Concepts UI (Phase 4) — list + detail showing co-occurrence /related vs vector /similar side by side; debounced search, dependent queries                                                                                                                                                                                                                              |
+| 2026-07-23    | Knowledge graph viz (Phase 4 complete) — React Flow behind a `<ConceptGraph />` boundary, semantic edges for pairs co-occurrence misses, legend-as-toggle; readability tracked in #18                                                                                                                                                                                  |
+| 2026-07-29    | Frontend test suite (Vitest + Testing Library) — closed the 0-test gap on Phase 4 UI (ReviewCard, review page, graph-layout, api interceptor; 20 tests). passWithNoTests off so a wiped suite fails CI.                                                                                                                                                                |
+| 2026-11-28    | Phase 5 PR 1 — article reader; found and fixed a stored-content defect (Readability `textContent` glued words across block boundaries, breaking FTS tokens, wordCount, chunking and AI prompts). Content now Markdown; ADR-0011. Orphan concept cleanup at delete time; ADR-0012. Added `docs/runbook.md`. Expanded Database Design evidence.                          |
+| 2026-11-28    | Phase 5 PR 2 — notes API (5 endpoints, PRD 6.5). Note aggregate with invariants the schema cannot express; cross-aggregate reference validation at the repository boundary with 404-not-403 to avoid an enumeration oracle; ADR-0013. Expanded DDD + OWASP A01 evidence.                                                                                               |
+| 2026-11-28    | Gamification G0 — audited 12 assumptions in `docs/proposals/GAMIFICATION_PROPOSAL.md` against the code (3 wrong, 2 already solved), settled 11 decisions, wrote ADR-0014. Found a pre-existing double-commit of SM-2 attempts (P1). ADR skill moved 🟡 → ✅ (14 ADRs).                                                                                                 |
+| 2026-11-28    | Phase 5 PR 3 — highlights (PRD 6.6). Anchoring in Markdown source offsets via hast `position.start.offset`, one rehype plugin serving both rendering and selection capture; ADR-0015. Property-Based Testing expanded to the frontend. ADR skill ✅ → ⭐ (15 ADRs).                                                                                                    |
+| 2026-11-30    | Phase 5 PR 4 — note-to-concept tagging with AI suggestions. pgvector ranking of the note's own embedding against the article's concepts; `LinkSource` finally uses all three states, making suggestion precision measurable. Fixed `replaceUserTags()`, merged in PR 2, which made a suggestion impossible to confirm or reject. First notes page. ADR-0016 (16 ADRs). |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]

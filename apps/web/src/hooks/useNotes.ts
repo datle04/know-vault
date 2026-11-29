@@ -29,6 +29,13 @@ export interface CreateNotePayload {
   conceptIds?: string[];
 }
 
+export interface UpdateNotePayload {
+  id: string;
+  content?: string;
+  /** The complete concept set. Omit it to leave tags untouched. */
+  conceptIds?: string[];
+}
+
 export function useNotes(filters: NoteFilters = {}) {
   return useQuery<NoteListResponse>({
     queryKey: ['notes', filters],
@@ -49,8 +56,8 @@ export function useCreateNote() {
 export function useUpdateNote() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, content }: { id: string; content: string }) =>
-      api.patch<Note>(`/notes/${id}`, { content }).then((r) => r.data),
+    mutationFn: ({ id, ...payload }: UpdateNotePayload) =>
+      api.patch<Note>(`/notes/${id}`, payload).then((r) => r.data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notes'] }),
   });
 }

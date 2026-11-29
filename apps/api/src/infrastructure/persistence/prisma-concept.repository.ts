@@ -1,9 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { LinkSource, LinkRelation as PrismaLinkRelation } from '@prisma/client';
+import {
+  LinkSource,
+  LinkRelation as PrismaLinkRelation,
+  Prisma,
+} from '@prisma/client';
 import { PrismaService } from './prisma.service.js';
 import {
   ConceptDetail,
   ConceptGraph,
+  ConceptMatch,
   ConceptSummary,
   GraphEdge,
   IConceptRepository,
@@ -301,6 +306,42 @@ export class PrismaConceptRepository implements IConceptRepository {
       relation: 'RELATED',
       strength: r.similarity,
       source: 'VECTOR',
+    }));
+  }
+
+  async findNearestToVector(
+    embedding: number[],
+    userId: string,
+    options: { articleId?: string; limit?: number } = {},
+  ): Promise<ConceptMatch[]> {
+    const vector = `[${embedding.join(',')}]`;
+
+    // EXISTS rather than a join: a filter must not be able to duplicate a row.
+    const scope = options.articleId
+      ? Prisma.sql`AND EXISTS (
+            SELECT 1 FROM "ArticleConcept" ac
+            WHERE ac."conceptId" = c.id AND ac."articleId" = ${options.articleId}
+          )`
+      : Prisma.empty;
+
+    const rows = await this.prisma.$queryRaw<
+      { id: string; name: string; similarity: number }[]
+    >`
+      SELECT c.id, c.name,
+             1 - (c.embedding <=> ${vector}::vector) AS similarity
+      FROM "Concept" c
+      WHERE c."userId" = ${userId}
+        AND c.embedding IS NOT NULL
+        AND (c.embedding <=> ${vector}::vector) <= ${MAX_VECTOR_DISTANCE}
+        ${scope}
+      ORDER BY c.embedding <=> ${vector}::vector
+      LIMIT ${options.limit ?? MAX_NEIGHBOURS}
+    `;
+
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      similarity: r.similarity,
     }));
   }
 

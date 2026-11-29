@@ -103,7 +103,8 @@
     "save": "Save Article",
     "review": "Review",
     "logout": "Logout",
-    "concepts": "Concepts"
+    "concepts": "Concepts",
+    "notes": "Notes"
   },
   "common": {
     "loading": "Loading...",
@@ -168,5 +169,25 @@
     "legendUser": "Your link",
     "loading": "Loading...",
     "error": "Something went wrong."
+  },
+  "notes": {
+    "title": "Notes",
+    "loading": "Loading notes…",
+    "error": "Could not load your notes.",
+    "empty": "No notes yet. Highlight a passage while reading to write one.",
+    "emptyFiltered": "No notes match this filter.",
+    "clearFilter": "Clear filter",
+    "filteredByArticle": "Notes on one article",
+    "filteredByConcept": "Notes tagged with one concept",
+    "noArticle": "Standalone note",
+    "tags": {
+      "heading": "Concepts",
+      "none": "No concepts tagged yet.",
+      "suggestedHeading": "Suggested",
+      "suggestedHint": "Tick the ones that fit. Suggestions left unticked are discarded when you save.",
+      "save": "Save concepts",
+      "saving": "Saving…",
+      "error": "Could not save the concepts. Please try again."
+    }
   }
 }

@@ -41,37 +41,91 @@ describe('Note', () => {
     });
   });
 
-  describe('tags', () => {
-    it('does not expose its internal array', () => {
-      const note = Note.create({ ...props, conceptIds: ['c1'] });
-      note.tags.push({ conceptId: 'c2', source: 'USER_CREATED' });
-      expect(note.tags).toHaveLength(1);
+  describe('replaceConcepts', () => {
+    it('tags new concepts as user created', () => {
+      const note = Note.create({ ...props, conceptIds: [] });
+      note.replaceConcepts(['c1', 'c2']);
+
+      expect(note.tags).toEqual([
+        { conceptId: 'c1', source: 'USER_CREATED' },
+        { conceptId: 'c2', source: 'USER_CREATED' },
+      ]);
     });
 
-    it('upgrades the source instead of duplicating on re-tag', () => {
-      const note = Note.create({ ...props, conceptIds: ['c1'] });
-      note.tag('c1', 'USER_CONFIRMED');
+    it('confirms a suggestion that the user keeps', () => {
+      const note = Note.create({ ...props, conceptIds: [] });
+      note.suggestConcepts(['c1']);
+      note.replaceConcepts(['c1']);
+
       expect(note.tags).toEqual([
         { conceptId: 'c1', source: 'USER_CONFIRMED' },
       ]);
     });
 
-    it('untags', () => {
-      const note = Note.create({ ...props, conceptIds: ['c1', 'c2'] });
-      note.untag('c1');
-      expect(note.tags).toEqual([{ conceptId: 'c2', source: 'USER_CREATED' }]);
-    });
-
-    it('keeps AI suggestions when user tags are replaced', () => {
-      const note = Note.create({ ...props, conceptIds: ['c1'] });
-      note.tag('c9', 'AI_SUGGESTED');
-
-      note.replaceUserTags(['c2']);
+    // Rejection: a suggestion left out of the payload is dropped.
+    it('drops a suggestion the user leaves out', () => {
+      const note = Note.create({ ...props, conceptIds: [] });
+      note.suggestConcepts(['c1', 'c2']);
+      note.replaceConcepts(['c1']);
 
       expect(note.tags).toEqual([
-        { conceptId: 'c9', source: 'AI_SUGGESTED' },
+        { conceptId: 'c1', source: 'USER_CONFIRMED' },
+      ]);
+    });
+
+    // Provenance is sticky: the AI origin is what makes precision measurable.
+    it('keeps a confirmed tag confirmed on a later edit', () => {
+      const note = Note.create({ ...props, conceptIds: [] });
+      note.suggestConcepts(['c1']);
+      note.replaceConcepts(['c1']);
+      note.replaceConcepts(['c1', 'c2']);
+
+      expect(note.tags).toEqual([
+        { conceptId: 'c1', source: 'USER_CONFIRMED' },
         { conceptId: 'c2', source: 'USER_CREATED' },
       ]);
+    });
+
+    it('removes every tag when sent an empty list', () => {
+      const note = Note.create({ ...props, conceptIds: ['c1'] });
+      note.suggestConcepts(['c2']);
+      note.replaceConcepts([]);
+
+      expect(note.tags).toEqual([]);
+    });
+
+    it('ignores duplicates in the payload', () => {
+      const note = Note.create({ ...props, conceptIds: [] });
+      note.replaceConcepts(['c1', 'c1']);
+
+      expect(note.tags).toHaveLength(1);
+    });
+  });
+
+  describe('suggestConcepts', () => {
+    it('adds suggestions alongside user tags', () => {
+      const note = Note.create({ ...props, conceptIds: ['c1'] });
+      note.suggestConcepts(['c2']);
+
+      expect(note.tags).toEqual([
+        { conceptId: 'c1', source: 'USER_CREATED' },
+        { conceptId: 'c2', source: 'AI_SUGGESTED' },
+      ]);
+    });
+
+    it('never downgrades a concept the user already chose', () => {
+      const note = Note.create({ ...props, conceptIds: ['c1'] });
+      note.suggestConcepts(['c1']);
+
+      expect(note.tags).toEqual([{ conceptId: 'c1', source: 'USER_CREATED' }]);
+    });
+
+    it('is idempotent', () => {
+      const note = Note.create({ ...props, conceptIds: [] });
+      note.suggestConcepts(['c1']);
+      note.suggestConcepts(['c1']);
+
+      expect(note.tags).toHaveLength(1);
     });
   });
 
