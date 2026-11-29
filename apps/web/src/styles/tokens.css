@@ -1,0 +1,265 @@
+/* ==========================================================================
+   KnowVault — "Vigil" design tokens (v2)
+   Souls-like restraint: the world carries the atmosphere, the UI stays quiet.
+   Source of truth: docs/DESIGN_SYSTEM.md · supersedes the v1 "Quest" (pixel) tokens.
+   Import once, globally.
+   ========================================================================== */
+
+:root {
+  /* ---------- Ground (moonlit slate, never pure black) ---------- */
+  --kv-ground-hi: #22262b; /* centre of the scene / page light */
+  --kv-ground: #1c1f24; /* default page ground */
+  --kv-ground-lo: #15171a; /* edges, bottom of scenes */
+  --kv-study-hi: #202226; /* reading screens: calmer, warmer charcoal */
+  --kv-study: #17191c;
+  --kv-study-lo: #111214;
+  --kv-sky-hi: #1d2130; /* Rune Atlas night sky */
+  --kv-sky: #141722;
+  --kv-sky-lo: #0d0f15;
+  --kv-veil: rgba(12, 13, 15, 0.8); /* gradient fades that sit text on the scene */
+
+  /* ---------- Ink ---------- */
+  --kv-bone-hi: #f3efe6; /* questions, titles */
+  --kv-bone: #e9e5dc; /* 12.1:1 on --kv-ground-hi */
+  --kv-bone-soft: #d6d2c9; /* lore / italic body */
+  --kv-ash: #a6a299; /* labels, secondary · 6.0:1 */
+  --kv-ash-2: #9a968e; /* tertiary · 5.2:1 on ground-hi, 4.6:1 on #2a2e34 — the floor, never darker */
+
+  /* ---------- Accents — one meaning each ---------- */
+  --kv-ember: #e2866a; /* urgency: fading, failed, due count · 5.7:1 */
+  --kv-blood-hi: #a3362a; /* boss HP fill (top) */
+  --kv-blood-lo: #6e1f17; /* boss HP fill (bottom) */
+  --kv-frost: #a9cfe0; /* in progress, schedule, "new" */
+  --kv-rune: #b4a8dc; /* concepts (runes) */
+  --kv-moss: #9fd0b4; /* matched / correct / done */
+  --kv-flame: #ffb562; /* candle flame and bokeh ONLY — never text */
+  --kv-seal-line: rgba(255, 214, 150, 0.8); /* sealed highlight underline */
+  --kv-seal-wash: rgba(255, 226, 170, 0.1); /* sealed highlight background */
+
+  /* ---------- Lines & light ---------- */
+  --kv-line: rgba(233, 229, 220, 0.28); /* hairline rules */
+  --kv-line-soft: rgba(233, 229, 220, 0.16);
+  --kv-line-strong: rgba(233, 229, 220, 0.55); /* selected edges, key glyph rings */
+  --kv-glow: rgba(255, 240, 210, 0.35); /* text-shadow on the selected item only */
+  --kv-band: linear-gradient(
+    90deg,
+    rgba(233, 229, 220, 0),
+    rgba(233, 229, 220, 0.1) 18%,
+    rgba(233, 229, 220, 0.1) 82%,
+    rgba(233, 229, 220, 0)
+  );
+  --kv-band-hover: linear-gradient(
+    90deg,
+    rgba(233, 229, 220, 0),
+    rgba(233, 229, 220, 0.06) 20%,
+    rgba(233, 229, 220, 0.06) 80%,
+    rgba(233, 229, 220, 0)
+  );
+  --kv-plate: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0),
+    rgba(0, 0, 0, 0.45) 15%,
+    rgba(0, 0, 0, 0.45) 85%,
+    rgba(0, 0, 0, 0)
+  );
+  --kv-sheet: linear-gradient(180deg, rgba(233, 229, 220, 0.055), rgba(233, 229, 220, 0.025));
+
+  /* ---------- Type ---------- */
+  --kv-font-serif:
+    'EB Garamond', 'Spectral', Georgia, serif; /* everything you read, all Vietnamese text */
+  --kv-font-caps: 'Cinzel', 'EB Garamond', serif; /* uppercase labels & nav — English only */
+  --kv-font-mono: 'JetBrains Mono', ui-monospace, monospace; /* code blocks only */
+
+  --kv-text-label: 12px; /* Cinzel caps, letter-spacing .26–.32em */
+  --kv-text-meta: 14px;
+  --kv-text-ui: 16px;
+  --kv-text-body: 17px; /* lists, panels */
+  --kv-text-answer: 19px; /* typed answers */
+  --kv-text-read: 21px; /* article body, line-height 1.68–1.72, 62–70ch */
+  --kv-text-title: 22px;
+  --kv-text-hero: 34px; /* trial question, scholar name */
+  --kv-text-banner: 52px; /* "TOME INSCRIBED" */
+
+  --kv-track-label: 0.28em;
+  --kv-track-nav: 0.24em;
+  --kv-track-brand: 0.42em;
+
+  /* ---------- Space ---------- */
+  --kv-gutter: 64px; /* page edge on desktop */
+  --kv-space-1: 4px;
+  --kv-space-2: 8px;
+  --kv-space-3: 12px;
+  --kv-space-4: 16px;
+  --kv-space-5: 22px;
+  --kv-space-6: 28px;
+  --kv-space-7: 40px;
+  --kv-space-8: 72px;
+
+  /* ---------- Shape ---------- */
+  --kv-radius: 0; /* square everything except key glyphs (circles) and rods */
+
+  /* ---------- Motion — slow, eased, candle-like ---------- */
+  --kv-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --kv-ease-paper: cubic-bezier(0.65, 0, 0.35, 1); /* scroll roll-back */
+  --kv-dur-fast: 0.2s;
+  --kv-dur: 0.45s;
+  --kv-dur-slow: 1.8s;
+}
+
+/* ==========================================================================
+   Grounds
+   ========================================================================== */
+.kv-ground {
+  background: radial-gradient(
+    ellipse 80% 80% at 50% 35%,
+    var(--kv-ground-hi) 0%,
+    var(--kv-ground) 60%,
+    var(--kv-ground-lo) 100%
+  );
+  color: var(--kv-bone);
+}
+.kv-study {
+  background: radial-gradient(
+    ellipse 70% 80% at 50% 40%,
+    var(--kv-study-hi) 0%,
+    var(--kv-study) 70%,
+    var(--kv-study-lo) 100%
+  );
+  color: var(--kv-bone);
+}
+.kv-sky {
+  background: radial-gradient(
+    ellipse 80% 90% at 40% 45%,
+    var(--kv-sky-hi) 0%,
+    var(--kv-sky) 70%,
+    var(--kv-sky-lo) 100%
+  );
+  color: var(--kv-bone);
+}
+.kv-type {
+  font-family: var(--kv-font-serif);
+  font-feature-settings: 'lnum' 1;
+}
+
+/* ==========================================================================
+   Motion
+   ========================================================================== */
+@keyframes kv-drift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes kv-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes kv-flame {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(0.92, 1.08);
+  }
+}
+@keyframes kv-dots {
+  0% {
+    width: 0;
+  }
+  100% {
+    width: 1em;
+  }
+}
+@keyframes kv-rise {
+  0% {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-22px);
+    opacity: 0;
+  }
+}
+@keyframes kv-fadein {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes kv-shake {
+  10%,
+  90% {
+    transform: translateX(-1px);
+  }
+  20%,
+  80% {
+    transform: translateX(2px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-3px);
+  }
+  40%,
+  60% {
+    transform: translateX(3px);
+  }
+}
+@keyframes kv-banner {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.24em;
+  }
+  15%,
+  80% {
+    opacity: 1;
+    letter-spacing: 0.14em;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.kv-drift {
+  animation: kv-drift 7s ease-in-out infinite;
+} /* the Wraith, distant shapes */
+.kv-breathe {
+  animation: kv-breathe 3.4s ease-in-out infinite;
+} /* eyes, fading stars, current card */
+.kv-flame {
+  transform-origin: 50% 90%;
+  transform-box: fill-box;
+  animation: kv-flame var(--kv-dur-slow) ease-in-out infinite;
+}
+.kv-rise {
+  animation: kv-rise 1.8s var(--kv-ease) forwards;
+} /* "+5 knowledge" — once per event */
+
+/* Calm zones (Study, Trial question area) never animate; reduced motion stops everything. */
+.kv-calm * {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
