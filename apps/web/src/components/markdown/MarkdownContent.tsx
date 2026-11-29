@@ -5,13 +5,13 @@ import remarkGfm from 'remark-gfm';
 import { rehypeHighlights } from '@/lib/markdown/rehype-highlights';
 import type { HighlightRef } from '@/lib/markdown/highlight-segments';
 
-interface ArticleContentProps {
+interface MarkdownContentProps {
   content: string;
   highlights?: readonly HighlightRef[];
 }
 
 /**
- * Renders stored article Markdown with the project's own typography.
+ * Renders stored Markdown with the project's own typography. Used for article content and for note bodies.
  *
  * `rehype-raw` is deliberately absent. Without it react-markdown drops raw HTML
  * instead of rendering it, which is what stops the pasted-content save path from
@@ -19,7 +19,7 @@ interface ArticleContentProps {
  * backend stores it unsanitised. Adding that plugin would make stored content
  * executable.
  */
-export function ArticleContent({ content, highlights = [] }: ArticleContentProps) {
+export function MarkdownContent({ content, highlights = [] }: MarkdownContentProps) {
   return (
     <div
       className="prose prose-gray max-w-none dark:prose-invert

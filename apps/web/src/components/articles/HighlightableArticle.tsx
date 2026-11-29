@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArticleContent } from './ArticleContent';
+import { MarkdownContent } from '../markdown/MarkdownContent';
 import { HighlightToolbar } from './HighlightToolbar';
 import { selectionToSourceRange, type SourceRange } from '@/lib/markdown/selection-offsets';
 import { errorCodeOf } from '@/lib/error-code';
@@ -65,6 +65,19 @@ export function HighlightableArticle({
     };
     window.addEventListener('scroll', clear, true);
     return () => window.removeEventListener('scroll', clear, true);
+  }, []);
+
+  // The toolbar and popover sit outside the container, so "outside" means none of the three.
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest('[role="dialog"],[role="toolbar"]')) return;
+      if (containerRef.current?.contains(target)) return;
+      setActive(null);
+      setPending(null);
+    };
+    window.addEventListener('mousedown', onDown);
+    return () => window.removeEventListener('mousedown', onDown);
   }, []);
 
   const onContentClick = (e: React.MouseEvent) => {
@@ -132,7 +145,7 @@ export function HighlightableArticle({
       )}
 
       <div ref={containerRef} onMouseUp={capture} onKeyUp={capture} onClick={onContentClick}>
-        <ArticleContent content={content} highlights={highlights} />
+        <MarkdownContent content={content} highlights={highlights} />
       </div>
 
       {pending && (
