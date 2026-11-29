@@ -3,7 +3,6 @@ import { PrismaConceptRepository } from './prisma-concept.repository.js';
 import type { PrismaService } from './prisma.service.js';
 import { ConceptLink } from '../../domain/concept/concept-link.entity.js';
 import { LinkRelation } from '../../domain/concept/link-relation.vo.js';
-import { Prisma } from '@prisma/client';
 
 const mockPrisma = {
   concept: {
