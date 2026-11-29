@@ -5,6 +5,7 @@ import { NotesService } from './notes.service.js';
 import { NOTE_REPOSITORY } from '../../domain/note/note.repository.js';
 import { CONCEPT_REPOSITORY } from '../../domain/concept/concept.repository.js';
 import { Note } from '../../domain/note/note.entity.js';
+import { NoteConceptSuggester } from './note-concept-suggester.service.js';
 
 const mockNotes = {
   findByIdForUser: vi.fn(),
@@ -18,6 +19,10 @@ const mockConcepts = {
   deleteOrphaned: vi.fn(),
 };
 
+const mockSuggester = {
+  suggest: vi.fn(),
+};
+
 const detail = { id: 'note-1', content: 'A note', concepts: [] };
 
 describe('NotesService', () => {
@@ -28,12 +33,14 @@ describe('NotesService', () => {
     mockNotes.save.mockResolvedValue({ ok: true });
     mockNotes.findDetailForUser.mockResolvedValue(detail);
     mockConcepts.deleteOrphaned.mockResolvedValue(0);
+    mockSuggester.suggest.mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         NotesService,
         { provide: NOTE_REPOSITORY, useValue: mockNotes },
         { provide: CONCEPT_REPOSITORY, useValue: mockConcepts },
+        { provide: NoteConceptSuggester, useValue: mockSuggester },
       ],
     }).compile();
 
@@ -78,6 +85,28 @@ describe('NotesService', () => {
           'user-1',
         ),
       ).rejects.toThrow(ConflictException);
+    });
+
+    it('tags the note with the suggested concepts', async () => {
+      mockSuggester.suggest.mockResolvedValue(['c1']);
+
+      await service.create({ content: 'A note' }, 'user-1');
+
+      const [note] = mockNotes.save.mock.calls[0]!;
+      expect((note as Note).tags).toEqual([
+        { conceptId: 'c1', source: 'AI_SUGGESTED' },
+      ]);
+    });
+
+    it('keeps a user tag user-owned when the AI suggests it too', async () => {
+      mockSuggester.suggest.mockResolvedValue(['c1']);
+
+      await service.create({ content: 'A note', conceptIds: ['c1'] }, 'user-1');
+
+      const [note] = mockNotes.save.mock.calls[0]!;
+      expect((note as Note).tags).toEqual([
+        { conceptId: 'c1', source: 'USER_CREATED' },
+      ]);
     });
   });
 

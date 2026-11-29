@@ -104,13 +104,34 @@ export class Note {
     this._tags = this._tags.filter((t) => t.conceptId !== conceptId);
   }
 
-  /** Replace the whole tag set. Used by PATCH when conceptIds is sent. */
-  replaceUserTags(conceptIds: string[]): void {
-    const aiSuggested = this._tags.filter((t) => t.source === 'AI_SUGGESTED');
-    const userTags = conceptIds
-      .filter((id) => !aiSuggested.some((t) => t.conceptId === id))
-      .map((conceptId) => ({ conceptId, source: 'USER_CREATED' as const }));
-    this._tags = Note.uniqueTags([...aiSuggested, ...userTags]);
+  /**
+   * Replace the whole tag set. Used by PATCH when conceptIds is sent.
+   * Provenance is sticky: a concept the AI first suggested stays marked as
+   * confirmed, which is what makes suggestion precision measurable.
+   */
+  replaceConcepts(conceptIds: string[]): void {
+    const previous = new Map(this._tags.map((t) => [t.conceptId, t.source]));
+
+    this._tags = Note.uniqueTags(
+      conceptIds.map((conceptId) => {
+        const prior = previous.get(conceptId);
+        const source: NoteTagSource =
+          prior === undefined || prior === 'USER_CREATED'
+            ? 'USER_CREATED'
+            : 'USER_CONFIRMED';
+        return { conceptId, source };
+      }),
+    );
+  }
+
+  /** Adds AI suggestions without ever downgrading a tag the user already owns. */
+  suggestConcepts(conceptIds: string[]): void {
+    const known = new Set(this._tags.map((t) => t.conceptId));
+    const added = conceptIds
+      .filter((id) => !known.has(id))
+      .map((conceptId) => ({ conceptId, source: 'AI_SUGGESTED' as const }));
+
+    this._tags = Note.uniqueTags([...this._tags, ...added]);
   }
 
   private static validateContent(content: string): string {

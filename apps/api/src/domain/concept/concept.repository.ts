@@ -26,6 +26,13 @@ export interface RelatedConcept {
   source: 'CO_OCCURRENCE' | 'USER_CREATED' | 'VECTOR';
 }
 
+/** A concept ranked against a query vector. similarity = 1 - cosine distance. */
+export interface ConceptMatch {
+  id: string;
+  name: string;
+  similarity: number;
+}
+
 export interface GraphNode {
   id: string;
   name: string;
@@ -60,6 +67,17 @@ export interface IConceptRepository {
     userId: string,
     limit?: number,
   ): Promise<RelatedConcept[]>;
+
+  /**
+   * Concepts nearest a query vector, closest first, within the same distance
+   * cutoff the graph uses. Scoped to one user; articleId narrows to that
+   * article's concepts. Concepts without an embedding are invisible here.
+   */
+  findNearestToVector(
+    embedding: number[],
+    userId: string,
+    options?: { articleId?: string; limit?: number },
+  ): Promise<ConceptMatch[]>;
 
   /** Both concepts must belong to the user. Returns false if either does not. */
   saveLink(link: ConceptLink, userId: string): Promise<boolean>;

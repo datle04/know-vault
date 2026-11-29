@@ -19,6 +19,7 @@ import { Note } from '../../domain/note/note.entity.js';
 import { CreateNoteDto } from './dto/create-note.dto.js';
 import { UpdateNoteDto } from './dto/update-note.dto.js';
 import { ListNotesQueryDto } from './dto/list-notes-query.dto.js';
+import { NoteConceptSuggester } from './note-concept-suggester.service.js';
 
 @Injectable()
 export class NotesService {
@@ -29,6 +30,7 @@ export class NotesService {
     private readonly notes: INoteRepository,
     @Inject(CONCEPT_REPOSITORY)
     private readonly concepts: IConceptRepository,
+    private readonly suggester: NoteConceptSuggester,
   ) {}
 
   async findAll(userId: string, query: ListNotesQueryDto) {
@@ -52,6 +54,15 @@ export class NotesService {
       conceptIds: dto.conceptIds,
     });
 
+    // Synchronous: the note comes back already carrying its suggestions, so the
+    // client needs no second request. suggest() swallows its own failures.
+    const suggested = await this.suggester.suggest(
+      note.content,
+      userId,
+      note.articleId,
+    );
+    note.suggestConcepts(suggested);
+
     this.assertSaved(await this.notes.save(note, userId));
 
     return this.findOne(note.id, userId);
@@ -62,7 +73,7 @@ export class NotesService {
     if (!note) throw new NotFoundException({ errorCode: 'NOTE_NOT_FOUND' });
 
     if (dto.content !== undefined) note.editContent(dto.content);
-    if (dto.conceptIds !== undefined) note.replaceUserTags(dto.conceptIds);
+    if (dto.conceptIds !== undefined) note.replaceConcepts(dto.conceptIds);
 
     this.assertSaved(await this.notes.save(note, userId));
 
