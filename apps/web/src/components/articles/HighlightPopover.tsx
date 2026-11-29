@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Note } from '@/hooks/useNotes';
+
+/** Margin kept between the popover and both the selection and the viewport. */
+const GAP = 8;
 
 interface HighlightPopoverProps {
   rect: DOMRect;
@@ -35,16 +38,34 @@ export function HighlightPopover({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ left: rect.left, top: rect.bottom + GAP });
+
+  // Measured, not estimated: the height depends on the note and the confirm row.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const { width, height } = el.getBoundingClientRect();
+
+    const left = Math.max(GAP, Math.min(rect.left, window.innerWidth - width - GAP));
+    const below = rect.bottom + GAP;
+    const top =
+      below + height > window.innerHeight ? Math.max(GAP, rect.top - height - GAP) : below;
+
+    setPos({ left, top });
+  }, [rect]);
+
   const trimmed = draft.trim();
 
   return (
     <div
       role="dialog"
+      ref={ref}
       aria-label={t('note.label')}
       onMouseDown={(e) => e.stopPropagation()}
       className="fixed z-20 w-72 rounded-lg border border-gray-200 bg-white p-3
                  shadow-lg dark:border-gray-700 dark:bg-gray-800"
-      style={{ left: rect.left, top: rect.bottom + 8 }}
+      style={{ left: pos.left, top: pos.top }}
     >
       <textarea
         value={draft}

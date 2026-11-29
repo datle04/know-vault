@@ -67,6 +67,19 @@ export function HighlightableArticle({
     return () => window.removeEventListener('scroll', clear, true);
   }, []);
 
+  // The toolbar and popover sit outside the container, so "outside" means none of the three.
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest('[role="dialog"],[role="toolbar"]')) return;
+      if (containerRef.current?.contains(target)) return;
+      setActive(null);
+      setPending(null);
+    };
+    window.addEventListener('mousedown', onDown);
+    return () => window.removeEventListener('mousedown', onDown);
+  }, []);
+
   const onContentClick = (e: React.MouseEvent) => {
     // mouseup fires first: a click that ends a selection must not close the toolbar.
     if (!window.getSelection()?.isCollapsed) return;
