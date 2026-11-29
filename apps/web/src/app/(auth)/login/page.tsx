@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { useTranslations } from 'next-intl';
 import { api } from '../../../lib/api';
 import { useAuthStore } from '../../../store/auth.store';
+import { errorCodeOf } from '@/lib/error-code';
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -41,10 +42,9 @@ export default function LoginPage() {
       setAuth({ id: payload.sub, email: payload.email }, res.data.accessToken);
       router.push('/dashboard');
     } catch (err: unknown) {
-      const code = (err as { response?: { data?: { errorCode?: string } } })?.response?.data
-        ?.errorCode;
+      const code = errorCodeOf(err);
       if (code === 'INVALID_CREDENTIALS') {
-        setServerError(t('erros.invalidCredentials'));
+        setServerError(t('errors.invalidCredentials'));
       } else {
         setServerError(t('errors.generic'));
       }

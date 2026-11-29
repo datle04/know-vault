@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { useTranslations } from 'next-intl';
 import { api } from '../../../lib/api';
 import { useAuthStore } from '../../../store/auth.store';
+import { errorCodeOf } from '@/lib/error-code';
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -40,8 +41,7 @@ export default function RegisterPage() {
       setAuth({ id: payload.sub, email: payload.email }, res.data.accessToken);
       router.push('/dashboard');
     } catch (err: unknown) {
-      const code = (err as { response?: { data?: { errorCode?: string } } })?.response?.data
-        ?.errorCode;
+      const code = errorCodeOf(err);
       if (code === 'EMAIL_ALREADY_EXISTS') {
         setServerError(t('errors.emailTaken'));
       } else {

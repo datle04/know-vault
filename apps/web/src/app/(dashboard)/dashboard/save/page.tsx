@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTranslations } from 'next-intl';
 import { api } from '../../../../lib/api';
+import { errorCodeOf } from '@/lib/error-code';
 
 const saveSchema = z.object({
   url: z.string().refine(
@@ -48,8 +49,7 @@ export default function SaveArticlePage() {
       await api.post('/articles', data);
       router.push('/dashboard');
     } catch (err: unknown) {
-      const code = (err as { response?: { data?: { errorCode?: string } } })?.response?.data
-        ?.errorCode;
+      const code = errorCodeOf(err);
       if (code === 'ARTICLE_ALREADY_SAVED') {
         setServerError(t('errors.alreadySaved'));
       } else {
