@@ -1,0 +1,642 @@
+/* ==========================================================================
+   KnowVault — "Vigil" component layer (v2). Requires tokens.css.
+   Lifted from the working mockups (design canvas B3–B6) — not invented.
+   With Tailwind, keep this file as @layer components.
+   ========================================================================== */
+
+/* ---------- Text roles ---------- */
+.kv-label {
+  font-family: var(--kv-font-caps);
+  font-weight: 500;
+  text-transform: uppercase;
+  font-size: var(--kv-text-label);
+  letter-spacing: var(--kv-track-label);
+  color: var(--kv-ash);
+}
+.kv-num {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.kv-lore {
+  font-style: italic;
+  line-height: 1.55;
+  color: var(--kv-bone-soft);
+}
+.kv-brand {
+  font-family: var(--kv-font-caps);
+  font-weight: 500;
+  text-transform: uppercase;
+  font-size: 14px;
+  letter-spacing: var(--kv-track-brand);
+  color: var(--kv-bone);
+  text-decoration: none;
+}
+
+.kv a {
+  color: var(--kv-ash);
+  text-underline-offset: 3px;
+}
+.kv a:hover {
+  color: var(--kv-bone);
+}
+.kv :focus-visible {
+  outline: 1px solid var(--kv-bone-hi);
+  outline-offset: 3px;
+}
+
+/* ---------- Hairline rule with a diamond (the signature ornament) ----------
+   <div class="kv-rule" aria-hidden="true"><i></i></div>                     */
+.kv-rule {
+  position: relative;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--kv-line) 15%,
+    var(--kv-line) 85%,
+    transparent
+  );
+}
+.kv-rule > i {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--kv-ground);
+  border: 1px solid rgba(233, 229, 220, 0.45);
+}
+.kv-rule.is-plain > i {
+  display: none;
+}
+
+/* ---------- Nav ---------- */
+.kv-nav {
+  display: flex;
+  gap: 40px;
+}
+.kv-nav a {
+  position: relative;
+  font-family: var(--kv-font-caps);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: var(--kv-track-nav);
+  text-transform: uppercase;
+  color: var(--kv-ash);
+  text-decoration: none;
+  padding: 8px 4px;
+}
+.kv-nav a:hover {
+  color: var(--kv-bone);
+}
+.kv-nav a[aria-current] {
+  color: var(--kv-bone);
+  text-shadow: 0 0 12px var(--kv-glow);
+}
+.kv-nav a[aria-current]::after {
+  content: '';
+  position: absolute;
+  left: -18px;
+  right: -18px;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(233, 229, 220, 0.8), transparent);
+}
+
+/* ---------- Key glyph + prompt (the only "button" style) ----------
+   <button class="kv-prompt"><span class="kv-key">⏎</span>Face the trial</button>   */
+.kv-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border: 1px solid var(--kv-line-strong);
+  border-radius: 999px;
+  font-family: var(--kv-font-caps);
+  font-size: 12px;
+  color: var(--kv-bone);
+}
+.kv-prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--kv-font-serif);
+  font-size: var(--kv-text-ui);
+  color: var(--kv-bone);
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--kv-plate);
+  border: 0;
+  border-top: 1px solid rgba(233, 229, 220, 0.22);
+  border-bottom: 1px solid rgba(233, 229, 220, 0.22);
+  padding: 6px 16px 6px 8px;
+  transition:
+    color var(--kv-dur-fast) var(--kv-ease),
+    text-shadow var(--kv-dur-fast) var(--kv-ease);
+}
+.kv-prompt:hover {
+  color: #fff;
+  text-shadow: 0 0 10px rgba(255, 240, 210, 0.4);
+}
+.kv-prompt.is-primary {
+  font-size: 18px;
+  padding: 10px 22px 10px 12px;
+}
+.kv-prompt:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  text-shadow: none;
+}
+
+/* ---------- Selection band (lists, menus, options) ----------
+   Any row/option: add .is-selected (or aria-current / aria-pressed).        */
+.kv-item,
+.kv-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-family: var(--kv-font-serif);
+  color: var(--kv-bone);
+  background: none;
+  border: 0;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--kv-dur-fast) var(--kv-ease);
+}
+.kv-item {
+  padding: 6px 14px;
+  font-size: var(--kv-text-body);
+}
+.kv-item > :first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kv-option {
+  padding: 8px 18px 8px 10px;
+  font-size: 18px;
+  color: var(--kv-ash);
+  justify-content: flex-start;
+  gap: 10px;
+}
+.kv-item:hover,
+.kv-option:hover {
+  background: var(--kv-band-hover);
+  color: var(--kv-bone);
+}
+.kv-item.is-selected,
+.kv-item[aria-current],
+.kv-option.is-selected,
+.kv-option[aria-pressed='true'] {
+  background: var(--kv-band);
+  color: #f4f0e6;
+  text-shadow: 0 0 10px var(--kv-glow);
+}
+.kv-item.is-selected::before,
+.kv-item.is-selected::after,
+.kv-item[aria-current]::before,
+.kv-item[aria-current]::after,
+.kv-option.is-selected::before,
+.kv-option.is-selected::after,
+.kv-option[aria-pressed='true']::before,
+.kv-option[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(233, 229, 220, 0.5), transparent);
+}
+.kv-item.is-selected::before,
+.kv-item[aria-current]::before,
+.kv-option.is-selected::before,
+.kv-option[aria-pressed='true']::before {
+  top: 0;
+}
+.kv-item.is-selected::after,
+.kv-item[aria-current]::after,
+.kv-option.is-selected::after,
+.kv-option[aria-pressed='true']::after {
+  bottom: 0;
+}
+
+/* ---------- Stat list (status screen) ----------
+   <div class="kv-stat"><span>Level</span><span class="kv-num">7</span></div>   */
+.kv-stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 5px 0;
+  font-size: var(--kv-text-body);
+}
+.kv-stat > :first-child {
+  color: var(--kv-ash);
+}
+.kv-stat > :last-child {
+  color: var(--kv-bone);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* ---------- Bars ---------- */
+.kv-bar {
+  position: relative;
+  height: 3px;
+  background: rgba(233, 229, 220, 0.12);
+} /* knowledge, seal, strength */
+.kv-bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #8f8a80, #ece6d8);
+  box-shadow: 0 0 8px var(--kv-glow);
+}
+.kv-boss {
+  position: relative;
+  height: 7px;
+  background: rgba(10, 10, 11, 0.85);
+  box-shadow: 0 0 0 1px var(--kv-line);
+} /* the boss bar, bottom/top of screen */
+.kv-boss > i {
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  bottom: 1px;
+  background: linear-gradient(180deg, var(--kv-blood-hi), var(--kv-blood-lo));
+  transition: width var(--kv-dur) var(--kv-ease);
+}
+
+/* ---------- Sheet (the one translucent surface — trial answer comparison) ---------- */
+.kv-sheet {
+  background: var(--kv-sheet);
+  border-top: 1px solid rgba(233, 229, 220, 0.22);
+  border-bottom: 1px solid rgba(233, 229, 220, 0.22);
+  backdrop-filter: blur(2px);
+}
+.kv-hit {
+  box-shadow: inset 0 -2px 0 rgba(159, 208, 180, 0.75);
+  background: rgba(159, 208, 180, 0.08);
+} /* answer text matched to a key point */
+.kv-point {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 8px;
+  padding: 5px 0;
+}
+.kv-point.is-matched > :first-child {
+  color: var(--kv-moss);
+}
+.kv-point.is-missing > :first-child {
+  color: var(--kv-ember);
+}
+
+/* ---------- Grade (0–5, MVP scale) ----------
+   <button class="kv-grade" aria-pressed="true"><span class="kv-grade-top"><span class="kv-key">4</span>Good</span>
+     <span class="kv-grade-desc">a moment of thought</span><span class="kv-grade-next">in 7 days · ease ±0</span></button> */
+.kv-grade {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 158px;
+  padding: 10px 8px 11px;
+  font-family: var(--kv-font-serif);
+  background: none;
+  border: 0;
+  color: var(--kv-ash);
+  cursor: pointer;
+}
+.kv-grade:hover {
+  color: var(--kv-bone);
+  background: var(--kv-band-hover);
+}
+.kv-grade-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 19px;
+}
+.kv-grade-desc {
+  font-size: 13.5px;
+  font-style: italic;
+  color: var(--kv-ash-2);
+}
+.kv-grade-next {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--kv-ash);
+  font-variant-numeric: lining-nums;
+}
+.kv-grade[aria-pressed='true'] {
+  color: #f6f2e9;
+  background: linear-gradient(
+    90deg,
+    rgba(233, 229, 220, 0),
+    rgba(233, 229, 220, 0.11) 18%,
+    rgba(233, 229, 220, 0.11) 82%,
+    rgba(233, 229, 220, 0)
+  );
+}
+.kv-grade[aria-pressed='true'] .kv-grade-next {
+  color: var(--kv-frost);
+}
+.kv-grade[aria-pressed='true']::before,
+.kv-grade[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(233, 229, 220, 0.55), transparent);
+}
+.kv-grade[aria-pressed='true']::before {
+  top: 0;
+}
+.kv-grade[aria-pressed='true']::after {
+  bottom: 0;
+}
+
+/* ---------- NPC subtitle (Hoot, the Oracle) ----------
+   <figure class="kv-subtitle"><figcaption class="kv-label">Hoot</figcaption><p>…</p></figure>   */
+.kv-subtitle {
+  margin: 0;
+  text-align: center;
+}
+.kv-subtitle > figcaption {
+  margin-bottom: 6px;
+}
+.kv-subtitle > p {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.45;
+  color: #ece8de;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+.kv-subtitle.is-margin {
+  text-align: left;
+}
+.kv-subtitle.is-margin > p {
+  font-size: var(--kv-text-body);
+  font-style: italic;
+  text-shadow: none;
+  color: var(--kv-bone-soft);
+}
+
+/* ---------- Notification banner ("TOME INSCRIBED") — once per event, centred ---------- */
+.kv-banner-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 108px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(0, 0, 0, 0.75) 20%,
+    rgba(0, 0, 0, 0.75) 80%,
+    transparent
+  );
+}
+.kv-banner {
+  font-family: var(--kv-font-caps);
+  font-weight: 500;
+  text-transform: uppercase;
+  font-size: var(--kv-text-banner);
+  letter-spacing: 0.14em;
+  color: #efe6cf;
+  text-shadow:
+    0 0 18px rgba(255, 226, 170, 0.35),
+    0 0 40px rgba(255, 226, 170, 0.15);
+  animation: kv-banner 3.2s var(--kv-ease) forwards;
+}
+
+/* ---------- Reading ---------- */
+.kv-read {
+  font-size: var(--kv-text-read);
+  line-height: 1.7;
+  color: #e4e0d6;
+  max-width: 66ch;
+}
+.kv-read h2 {
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--kv-bone-hi);
+}
+.kv-hl {
+  background: linear-gradient(
+    180deg,
+    transparent 8%,
+    var(--kv-seal-wash) 8%,
+    var(--kv-seal-wash) 92%,
+    transparent 92%
+  );
+  box-shadow: inset 0 -1px 0 var(--kv-seal-line);
+  color: #f6f1e6;
+  padding: 0 1px;
+}
+.kv-hl.is-shaking {
+  animation: kv-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) 1;
+}
+.kv-sup {
+  font-family: var(--kv-font-caps);
+  font-size: 11px;
+  color: #d8c9a8;
+  position: relative;
+  top: -0.6em;
+  margin-left: 2px;
+}
+.kv-code {
+  margin: 0 0 18px;
+  border-top: 1px solid var(--kv-line-soft);
+  border-bottom: 1px solid var(--kv-line-soft);
+  background: var(--kv-plate);
+}
+.kv-code > pre {
+  margin: 0;
+  padding: 8px 16px 12px;
+  font-family: var(--kv-font-mono);
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--kv-bone-soft);
+  overflow-x: auto;
+}
+.kv-dots::after {
+  content: '…';
+  display: inline-block;
+  width: 1em;
+  overflow: hidden;
+  vertical-align: bottom;
+  animation: kv-dots 1.6s steps(4) infinite;
+}
+
+/* ---------- Scroll highlight (drag-to-mark) ----------
+   Overlay layer behind the text draws .kv-scroll-band rects; an FX layer above draws two .kv-rod.  */
+.kv-scroll-band {
+  position: absolute;
+  border-radius: 1px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(240, 230, 208, 0) 0 2px,
+      rgba(240, 230, 208, 0.035) 2px 3px
+    ),
+    linear-gradient(180deg, rgba(240, 230, 208, 0.15), rgba(240, 230, 208, 0.09));
+  box-shadow:
+    inset 0 1px 0 rgba(240, 230, 208, 0.38),
+    inset 0 -1px 0 rgba(240, 230, 208, 0.38),
+    0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.kv-scroll-band.is-overlap {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(226, 134, 106, 0) 0 2px,
+      rgba(226, 134, 106, 0.05) 2px 3px
+    ),
+    linear-gradient(180deg, rgba(226, 134, 106, 0.17), rgba(226, 134, 106, 0.1));
+  box-shadow:
+    inset 0 1px 0 rgba(226, 134, 106, 0.55),
+    inset 0 -1px 0 rgba(226, 134, 106, 0.55);
+}
+.kv-scroll-band.is-sealing {
+  transition: all var(--kv-dur) ease;
+  background: linear-gradient(
+    180deg,
+    transparent 10%,
+    var(--kv-seal-wash) 10%,
+    var(--kv-seal-wash) 90%,
+    transparent 90%
+  );
+  box-shadow: inset 0 -1px 0 var(--kv-seal-line);
+}
+.kv-rod {
+  position: absolute;
+  width: 4px;
+  border-radius: 2px;
+  pointer-events: none;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+  background: linear-gradient(90deg, #5d5a54, #ece7dc 45%, #8d887f 75%, #45423e);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.kv-rod::before,
+.kv-rod::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fbf7ee, #b3ada2 55%, #57534d);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.kv-rod::before {
+  top: -7px;
+}
+.kv-rod::after {
+  bottom: -7px;
+}
+.kv-rod.is-rolled {
+  width: 11px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    #6f6858 0%,
+    #b9ae96 18%,
+    #f0e7d3 46%,
+    #cfc3a8 70%,
+    #7d7564 100%
+  );
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+.kv-rod.is-rolled::before,
+.kv-rod.is-rolled::after {
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+}
+.kv-rod.is-overlap {
+  background: linear-gradient(
+    90deg,
+    #6e3a2c 0%,
+    #b9725c 18%,
+    #f2c3b2 46%,
+    #c98a75 70%,
+    #6e3a2c 100%
+  );
+}
+.kv-rod.is-closing {
+  opacity: 0;
+  transform: scaleY(0.6);
+}
+.kv-actionbar {
+  display: flex;
+  gap: 4px;
+  padding: 5px 22px;
+  background: linear-gradient(
+    90deg,
+    rgba(18, 19, 22, 0.6),
+    rgba(18, 19, 22, 0.97) 10%,
+    rgba(18, 19, 22, 0.97) 90%,
+    rgba(18, 19, 22, 0.6)
+  );
+  border-top: 1px solid rgba(233, 229, 220, 0.25);
+  border-bottom: 1px solid rgba(233, 229, 220, 0.25);
+  animation: kv-fadein 0.3s ease;
+}
+.kv-actionbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--kv-font-serif);
+  font-size: 16px;
+  background: none;
+  border: 0;
+  color: var(--kv-bone);
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.kv-actionbar button:hover {
+  text-shadow: 0 0 10px rgba(255, 240, 210, 0.45);
+}
+
+/* ---------- Scene veils (put text on the backdrop) ---------- */
+.kv-veil-sides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(12, 13, 15, 0.8) 0%,
+      rgba(12, 13, 15, 0.45) 26%,
+      rgba(12, 13, 15, 0) 40%,
+      rgba(12, 13, 15, 0) 58%,
+      rgba(12, 13, 15, 0.5) 68%,
+      rgba(12, 13, 15, 0.8) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(12, 13, 15, 0.6) 0%,
+      rgba(12, 13, 15, 0) 14%,
+      rgba(12, 13, 15, 0) 70%,
+      rgba(12, 13, 15, 0.8) 100%
+    );
+}
+.kv-veil-focus {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 60% 60% at 50% 55%,
+    rgba(12, 13, 15, 0.35) 0%,
+    rgba(12, 13, 15, 0.6) 70%,
+    rgba(12, 13, 15, 0.78) 100%
+  );
+}

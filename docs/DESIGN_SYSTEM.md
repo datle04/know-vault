@@ -1,315 +1,241 @@
-# KnowVault Design System — "Quest"
+# KnowVault Design System — "Vigil" (v2)
 
-> Source of truth for every KnowVault UI: product screens, mockups, marketing pages and code.
-> Companion files: `tokens.css` (variables + motion), `components.css` (component classes), `pixel-sprites.tsx` (mascot & icons).
-> Reference mockup: the **KnowVault — Quest** page in the "Knowvault giao diện học tập" design canvas.
+> Source of truth for every KnowVault UI. **Supersedes v1 "Quest" (pixel).**
+> Companion files: `tokens.css` (variables, grounds, motion), `components.css` (component classes), `scene-art.tsx` (backdrop, Wraith, owl mark, candle).
+> Reference screens: design canvas page **KnowVault — Dark Fantasy**, frames **B3** (Archive), **B3′** (banner), **B4** (Trial), **B5** (Study), **B6** (Rune Atlas), plus the scroll-highlight prototype.
+> Backend counterpart: `docs/adr/0014-gamification-layer.md` + Addendum 1.
 
 ---
 
 ## 1. Concept
 
-KnowVault is a learning tool **for developers**: save articles, let AI extract concepts and questions, review with spaced repetition. The UI treats that loop as a light RPG — a night-time arcane library guarded by Hoot the owl, with a daily boss made of the cards you owe.
+A learning tool for developers, dressed as a vigil kept by candlelight in a sunken library: you bind tomes, learn their runes, and each night face a Wraith made of the trials you owe. Inspired by how _Elden Ring / Dark Souls_, _Skyrim_ and _The Witcher 3_ handle UI: **the world carries the atmosphere; the interface is almost invisible.**
 
-**The game sits around the learning, never on top of it.** Reading text stays plain, readable sans. Pixel type, sprites and XP live in chrome, margins, headers and feedback moments.
+### Principles (in priority order)
 
-Design principles, in priority order:
-
-1. **Readable first.** Article body, questions and answers are never set in pixel type, never animated and never placed on busy backgrounds.
-2. **Honest numbers.** Real data (cost in $, SM-2 interval/EF, pipeline stage, confidence) is always visible somewhere. Fantasy words are allowed to _name_ things, not to hide them ("$0.41 mana", not "41 mana").
-3. **Never punish.** No lives, no "you failed", no losing streak shame. A wrong answer means the boss comes back sooner.
-4. **Specific over generic.** Every friendly line quotes the user's own data ("pgvector indexes is fading — 41%"), never stock tips ("Keep learning!").
-5. **Alive, not noisy.** Small, stepped, looping motion in a few places; one big moment per event.
-
----
-
-## 2. Vocabulary
-
-Use these words consistently in UI copy, routes may keep technical names.
-
-| Domain term (code / DB) | UI word                  | Notes                                                                         |
-| ----------------------- | ------------------------ | ----------------------------------------------------------------------------- |
-| Article                 | **Tome**                 | "Add tome", "Your tomes"                                                      |
-| Concept                 | **Rune**                 | Purple, with a ◆                                                              |
-| Generated question      | **Trial**                | "7 trials"                                                                    |
-| Daily review session    | **Daily quest / trial**  | The boss is the set of due cards                                              |
-| Review grade 1–5        | **Strike**               | Buttons: Blank / Wrong / Hard / Good / Easy (VN: Trắng / Sai / Khó / Ổn / Dễ) |
-| AI processing pipeline  | **The Scribe**           | "Scribe is copying · stage 4/6"                                               |
-| Pipeline job failed     | **Fizzled** → **Recast** | Always show the real reason after it ("Gemini timeout after 30s")             |
-| Low retention / overdue | **Fading**               | Ember colour + pulse                                                          |
-| AI grader               | **Oracle**               | Speaks through Hoot's bubble                                                  |
-| AI cost                 | **Mana**                 | Always a real `$` amount                                                      |
-| Notes                   | **Grimoire**             |                                                                               |
-| Search                  | **Scry**                 |                                                                               |
-| Library                 | **Archive**              |                                                                               |
-| Gems                    | **Gems**                 | Soft currency for cosmetics only, never gates learning                        |
-
-**Rarity** of a tome (proposal — tune with real data): by number of runes extracted
-`common ≤ 1` · `rare 2–3` · `epic 4–5` · `legendary ≥ 6`.
-
-**Player titles** by level: 1–2 Apprentice · 3–4 Scribe · 5–7 Byte Mage · 8–10 Rune Weaver · 11+ Archmage. A level-up can unlock a cosmetic or a feature view (e.g. "Scry hybrid").
-
-**XP table** (starting values):
-
-| Event                                   | XP                             |
-| --------------------------------------- | ------------------------------ |
-| Highlight a passage                     | +5                             |
-| Rune picked up (AI extraction finished) | +10                            |
-| Finish reading a tome                   | +25                            |
-| Strike 3 / 4 / 5                        | +20 / +40 / +60 (5 = **CRIT**) |
-| Daily quest complete                    | +120, +15 gems                 |
-| Side quest                              | +15 to +30                     |
-
-Combos multiply nothing; they are display-only (`×3 combo`). Keep the economy boring and predictable.
+1. **World over chrome.** Atmosphere comes from one backdrop scene per screen (arches, shelves, mist, candlelight, a distant Wraith). The UI is type, hairlines and light — never boxes, frames or materials.
+2. **Readable first — calm zones.** Study (reading) and the question area of Trial never animate, use the highest contrast, and have the least theme.
+3. **Lore beside numbers.** Fantasy language may _name_ things but must never _replace_ them: every lore line sits next to the plain value — "Its seal holds firm · **78%** · review 03 Dec".
+4. **Never punish.** No lives, no losing streaks, no red failure screens. A missed day: the Wraith sleeps. A failed card: it returns tomorrow.
+5. **Specific over generic.** Hoot and the Oracle speak from your data ("The pgvector tome grows faint… 41 parts remain"), never stock encouragement.
+6. **One moment per event.** Big feedback (tome inscribed, Wraith banished, level up) appears once, centred, and fades. Nothing loops for attention except the gentle backdrop.
 
 ---
 
-## 3. Voice & copy
+## 2. Vocabulary (display only — backend names unchanged, see ADR-0014 Addendum 1 · N3)
 
-- **Hoot** is a slightly chatty librarian. Short sentences, second person, concrete, a little dry. Vietnamese or English following the user's locale.
-  - ✅ "Psst. _A visual guide to pgvector indexes_ đang phai dần — 41%. Hai trial nữa là cứu được."
-  - ✅ "Câu bôi vàng này sẽ quay lại trong trial ngày 30/11."
-  - ❌ "Great job! Keep up the momentum! 🚀"
-- **Oracle** feedback: what you got right, then **"Hụt một nửa:" / "Missing half:"**, then the suggested grade. Never a lecture longer than 3 sentences.
-- **Errors** say what broke in plain technical terms, then offer one action (Recast / Retry).
-- Headlines can be playful ("The Hydration Wraith is leaking into the Archive"); buttons are plain verbs ("Begin trial", "Recast", "Next").
-- No emoji in UI. Use sprites or the glyphs `◆ ★ ✓ ▲ ▸ ❯ !`.
+| Domain / code                    | UI term                                                         | Notes                                                            |
+| -------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Article                          | **Tome**                                                        | "Inscribe tome", "The Archive"                                   |
+| Concept                          | **Rune**                                                        | lavender (`--kv-rune`)                                           |
+| Question + Review                | **Trial**                                                       | "Trial III of VIII"                                              |
+| Mastery / retention              | **Seal**                                                        | always with % : "seal 78%"                                       |
+| XP                               | **Knowledge**                                                   | "+5 knowledge", "Knowledge held 2,340"                           |
+| Streak                           | **Vigil**                                                       | Roman numeral: "Vigil XI"                                        |
+| Level + title                    | **Level 7 · Byte Mage**                                         | titles: Apprentice · Scribe · Byte Mage · Rune Weaver · Archmage |
+| Daily due set                    | **The night's trial** / the **Hydration Wraith**                | boss HP = today's snapshot (D6)                                  |
+| AI evaluation                    | **The Oracle**                                                  | suggests, never decides (D4)                                     |
+| Mascot                           | **Hoot**, the owl familiar                                      | speaks as NPC subtitles                                          |
+| AI cost                          | **mana**                                                        | always a real `$` value                                          |
+| Library / Notes / Search / Graph | **Archive / Grimoire / Scrying / Runes (Atlas)**                |                                                                  |
+| Side quests                      | **Oaths of the day**                                            |                                                                  |
+| Processing failed                | **"the ink failed at stage N"** + real reason · **Re-inscribe** |                                                                  |
+
+Grades keep the MVP scale 0–5 (ADR-0014 · D3): **Blackout · Wrong · Almost · Hard · Good · Perfect**.
 
 ---
 
-## 4. Colour
+## 3. Voice
 
-All values live in `tokens.css`. Dark ground, warm text, **each game colour has exactly one meaning**.
+- **Hoot**: calm, slightly archaic, specific, never exclamatory. One or two sentences. _"This passage will return as a trial on the thirtieth. A note in your own words will hold it longer."_
+- **The Oracle**: what was right → "Yet half the answer is missing —" → what was missing → the suggestion, then hands the decision back: _"…I would call this Good — but the judgement is yours."_
+- **Item lore** (tomes, runes): one short paragraph composed from data with i18n templates, no AI (Addendum 1 · N5). Always followed by the plain numbers.
+- **Errors**: say what broke in plain technical words, then one action. _"The ink failed at stage 3 — Gemini timed out after 30s · Re-inscribe."_
+- Labels and nav: short English nouns in Cinzel caps. Everything a person reads at length, including all Vietnamese text: EB Garamond.
+- No emoji. Glyphs allowed: `◆ ◇ ◈ ✓ ✕ ★ ·  ⏎ ←`.
 
-| Token        | Hex       | Meaning — use it for this and nothing else                 |
-| ------------ | --------- | ---------------------------------------------------------- |
-| `--kv-gold`  | `#f2c14e` | Primary action, current/selected item, legendary, mastered |
-| `--kv-ember` | `#ff7a45` | Streak, boss HP, fading, failures, urgency badges          |
-| `--kv-xp`    | `#8fe26e` | XP, success, completed                                     |
-| `--kv-mana`  | `#62e0cf` | Gems, AI work in progress, scheduling ("in 6 days")        |
-| `--kv-rune`  | `#b9a2ff` | Runes (concepts), epic, levels                             |
-| `--kv-rare`  | `#6cb8ff` | Rare rarity only                                           |
-| `--kv-water` | `#4fa8f0` | The Hydration Wraith only                                  |
-| `--kv-parch` | `#efe3c4` | Paper surfaces: trial question, Hoot bubbles, user notes   |
+---
 
-Surfaces: `--kv-bg #14121c` → `--kv-panel #221f2e` → `--kv-panel-2 #2b2739`. Outlines and shadows: `--kv-edge #0b0a10`.
-Text: `--kv-text` (14.9:1), `--kv-muted` (7.5:1), `--kv-faint` (5.2:1 on ground — **use `--kv-muted` for text on panels**).
+## 4. Colour (`tokens.css`)
 
-Rules:
+Moonlit slate ground, bone and ash ink, and accents that each mean exactly one thing.
 
-- Never pure `#000` / `#fff`.
-- No glows, no `box-shadow` blur, no neon. Depth = 2px outline + hard offset shadow.
-- Gradients only inside **scenes** (sky behind shelves) and the ground's top light. Never on buttons, cards or text.
-- Don't tell states apart by hue alone: pair colour with a glyph or a word (`✓`, `!`, "fading").
+| Token                                           | Value                             | Meaning                                      |
+| ----------------------------------------------- | --------------------------------- | -------------------------------------------- |
+| `--kv-ground(-hi/-lo)`                          | `#1c1f24` / `#22262b` / `#15171a` | default ground (scenes)                      |
+| `--kv-study(-hi/-lo)`                           | `#17191c` …                       | reading screens (calmer, static)             |
+| `--kv-sky(-hi/-lo)`                             | `#141722` …                       | Rune Atlas                                   |
+| `--kv-bone-hi` / `--kv-bone` / `--kv-bone-soft` | `#f3efe6` / `#e9e5dc` / `#d6d2c9` | titles · text · lore                         |
+| `--kv-ash` / `--kv-ash-2`                       | `#a6a299` / `#9a968e`             | labels · tertiary (the darkest text allowed) |
+| `--kv-ember`                                    | `#e2866a`                         | urgency: fading, failed, due count, overlap  |
+| `--kv-blood-hi/-lo`                             | `#a3362a` → `#6e1f17`             | boss bar fill only                           |
+| `--kv-frost`                                    | `#a9cfe0`                         | in progress, schedule, new                   |
+| `--kv-rune`                                     | `#b4a8dc`                         | runes                                        |
+| `--kv-moss`                                     | `#9fd0b4`                         | matched / correct / done                     |
+| `--kv-flame`                                    | `#ffb562`                         | candle flame and bokeh only — never text     |
+| `--kv-seal-line/-wash`                          | warm gold, low alpha              | sealed highlight                             |
+
+Rules: never pure black or white; no neon glow (the only glow is a faint warm text-shadow on the selected item and banners); colour never carries meaning alone — pair it with a glyph or word (✓ / ✕, "fading").
 
 ---
 
 ## 5. Typography
 
-| Role  | Font                           | Where                                                                                                                   |
-| ----- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| Pixel | **Pixelify Sans** 400/500/600  | Logo, nav, section titles, buttons, big numbers, banners. **English / ASCII only** (no reliable Vietnamese diacritics). |
-| Sans  | **Be Vietnam Pro** 400/500/600 | Article body, questions, Hoot/Oracle text, all Vietnamese copy, list titles                                             |
-| Mono  | **JetBrains Mono** 400/500     | Metadata, numbers in tables, runes, terminal answers, keycaps, costs                                                    |
+| Role  | Font                            | Use                                                                                           |
+| ----- | ------------------------------- | --------------------------------------------------------------------------------------------- |
+| Serif | **EB Garamond** 400/500, italic | all reading, lists, panels, lore, answers, Vietnamese                                         |
+| Caps  | **Cinzel** 500                  | uppercase labels (12px, tracking .26–.32em), nav (13px, .24em), brand, banners — English only |
+| Mono  | **JetBrains Mono**              | code blocks only                                                                              |
 
-Scale (`--kv-text-*`): 11 · 12.5 · 14 · 15 · **18 (reading, line-height 1.72, max 66–70ch)** · 20 · 26 · 34 · 48.
-Pixel headings get `text-shadow: 3px 3px 0 var(--kv-edge)` only on scene banners and victory screens.
-
----
-
-## 6. Shape, space, depth
-
-- `border-radius: 0` everywhere. Outline `2px solid var(--kv-edge)`.
-- Shadows: `3px 3px 0` (small controls), `4px 4px 0` (panels, scenes), `8px 8px 0` (frames/modals). No blur.
-- Raised panel = `background: --kv-panel` + `inset 0 0 0 2px --kv-bevel` + hard shadow (`.kv-panel`).
-- Spacing on a 4px grid: 4 · 8 · 12 · 16 · 22 · 28 · 36 · 48. Page gutter 28px; columns gap 28–36px.
-- Pressed controls move `translate(2px, 2px)` and lose their shadow; hovered ones lift `-1px`.
+Numbers: `font-variant-numeric: lining-nums tabular-nums` (`.kv-num`). Scale: 12 · 14 · 16 · 17 · 19 (answers) · **21 (reading, lh 1.7, ≤66ch)** · 22 · 34 (questions) · 52 (banner).
 
 ---
 
-## 7. Surfaces — mix them, don't stack identical boxes
+## 6. Surfaces & layout
 
-The fastest way back to "AI slop" is a grid of identical bordered cards. Each screen should combine **different** surfaces:
+There are only four surfaces. Stacking boxes is how this system dies.
 
-| Surface             | Class                         | Use for                                                   |
-| ------------------- | ----------------------------- | --------------------------------------------------------- |
-| Bare ground + rules | `.kv-row`                     | Lists (tomes, notes, battle log). No outer box.           |
-| Raised panel        | `.kv-panel`                   | At most 2–3 per screen: toasts, toolbars, character sheet |
-| Scene               | (custom)                      | One per screen max: quest banner, trial arena             |
-| Parchment           | `.kv-parchment`, `.kv-bubble` | The question being asked, Hoot/Oracle speech, user notes  |
-| Terminal            | `.kv-terminal`                | Anything the user types as an answer; code                |
+| Surface                 | How                                                                                       | Where                        |
+| ----------------------- | ----------------------------------------------------------------------------------------- | ---------------------------- |
+| **Scene**               | `<Backdrop/>` + a veil (`.kv-veil-sides`, `.kv-veil-focus`)                               | Archive, Trial (receded)     |
+| **Bare text on ground** | type + `.kv-rule`                                                                         | everything by default        |
+| **Plate**               | horizontal black fade + top/bottom hairlines (`.kv-prompt`, `.kv-actionbar`, code blocks) | actions, toolbars            |
+| **Sheet**               | faint light translucent band (`.kv-sheet`)                                                | Trial answer comparison only |
 
----
-
-## 8. Components
-
-All available as classes in `components.css`.
-
-- **Button** — `.kv-btn.kv-btn--gold` (one per screen: the primary action) / `.kv-btn--stone` (everything else) / `.kv-btn--sm`. Pixel font, inset bevel, hard shadow. Keyboard focus = 2px mana outline.
-- **Segmented bar** — `.kv-seg` + modifier `--xp | --gold | --rune | --hp | --mana | --fading`. 5, 6, 8 or 10 segments; give it `role="meter"` + `aria-valuenow/max`. Add `.kv-shine` to the XP bar only.
-- **Rune** — `.kv-rune`: mono text with a ◆, links to the rune page. Never put runes in boxed chips. Unconfirmed AI runes (< 0.60 confidence): `.kv-rune--unsure` inside a dashed box with **Keep / Banish**.
-- **Speech bubble** — `.kv-bubble--left` (next to a small Hoot) / `--down` (above a standing Hoot).
-- **Grade buttons** — `.kv-btn.kv-btn--stone.kv-grade[data-grade="1..5"]`; colour is only the 3px top edge; the selected one becomes gold and pressed. Each shows a `.kv-key` with its number.
-- **Keycap** — `.kv-key` for shortcuts (`1–5`, `⏎`, `esc`).
-- **Tome row** — rarity book sprite · title (sans 15/500) + mono meta (rarity word coloured) · runes · mastery `.kv-seg` (5 segments) · date. States: scribing (crawling mana icon + blinking caret), fizzled (wobbling grey book + reason + Recast), fading (ember pulsing bar).
-- **Quest-log heatmap** — `.kv-heatmap`, 20 weeks × 5 rows, levels `lv1–lv3`; **today is gold and pulses until reviewed**.
-- **Toast** — `.kv-toast` bottom-right: "Rune mới nhặt được! · Serialization boundary .78 · +10 XP".
-- **Session track** — 8 small squares: done ✓ (xp), crit ★ (gold), current (gold outline, pulse), remaining (empty), returning-from-yesterday ! (ember).
+Layout habits: 64px gutters; content in columns at the screen edges with the scene visible in the middle (Archive); centred single column for focus (Trial); 660px reading column with margins for chapters and notes (Study). Square corners everywhere; circles only for key glyphs.
 
 ---
 
-## 9. Mascot, boss & sprites
+## 7. Components (`components.css`)
 
-- **Hoot** — owl librarian in a purple wizard hat. Always present but small: header logo (scale 2), character avatar (4), hero/empty states (6). Blinks every ~4.6s.
-- **The Hydration Wraith** — today's boss, a water drop with eyes. HP = number of due cards. Bobs idle; flashes white + shakes on each answered card (`.kv-hit`, once). Different bosses can be themed by the dominant rune of the day later; keep one for v1.
-- Other sprites: flame (streak), gem, chest (victory), sword (in "Begin trial"), scroll, torch, candle (reading timer), books in 4 rarity colours.
-- All sprites are code (`pixel-sprites.tsx`), drawn as SVG rect runs with `shape-rendering: crispEdges`. Use **integer** scales only. Decorative → `aria-hidden`; meaningful → `label`.
-- These are original characters. Don't copy mascots or art from other products (boot.dev, Duolingo, etc.).
+| Component                  | Class                                                                       | Notes                                                                    |
+| -------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Hairline rule with diamond | `.kv-rule > i`                                                              | the signature ornament; `.is-plain` without diamond                      |
+| Nav                        | `.kv-nav`                                                                   | caps; current item gets a soft glow + fading underline                   |
+| Key glyph                  | `.kv-key`                                                                   | circled key: ⏎, Esc, 0–5, N, B, C                                        |
+| Prompt (the only button)   | `.kv-prompt` (+`.is-primary`)                                               | key glyph + verb: "⏎ Face the trial"                                     |
+| Selection band             | `.kv-item`, `.kv-option` + `.is-selected` / `aria-current` / `aria-pressed` | light band fading at both ends, hairlines above/below                    |
+| Stat list                  | `.kv-stat`                                                                  | label left in ash, value right in bone                                   |
+| Bars                       | `.kv-bar` (knowledge, seal, strength) · `.kv-boss` (boss HP)                | thin; boss bar is the long red one                                       |
+| Answer sheet               | `.kv-sheet`, `.kv-hit`, `.kv-point.is-matched/.is-missing`                  | your answer ↔ what the tome says, key points ✓/✕ (Addendum 1 · N1)       |
+| Grade                      | `.kv-grade`                                                                 | six buttons 0–5; label, description, **next interval + ease delta** (N2) |
+| NPC subtitle               | `.kv-subtitle` (`.is-margin` in Study)                                      | speaker in caps, line in serif                                           |
+| Banner                     | `.kv-banner-band`, `.kv-banner`                                             | "TOME INSCRIBED" — once, centred, fades                                  |
+| Reading                    | `.kv-read`, `.kv-hl`, `.kv-sup`, `.kv-code`                                 | sealed highlight = warm underline + faint wash                           |
+| Scroll highlight           | `.kv-scroll-band`, `.kv-rod(.is-rolled)`, `.kv-actionbar`                   | see §9                                                                   |
+| Veils                      | `.kv-veil-sides`, `.kv-veil-focus`                                          | fade the scene where text sits                                           |
+
+---
+
+## 8. Screen patterns
+
+**Archive (B3).** Brand · caps nav · "Vigil XI" + "N Inscribe tome" across the top. Left column: Scholar status (name, title, Level / Knowledge held / Needed, knowledge bar, Tomes / Runes / Trials won / Mana), Oaths of the day. Right column: the Archive as an inventory list (tome · seal %), selected tome's lore paragraph + runes. Centre: the scene with the Wraith; "⏎ Face the trial" prompt; boss bar along the bottom; Hoot as a subtitle under it.
+
+**Trial (B4).** Scene recedes (`variant="trial"`). "Esc Leave the trial" · "TRIAL III OF VIII" · Vigil. Boss bar under the header. Source tome + runes in caps, the question centred (34px). Sheet: your answer (matched spans underlined) ↔ what the tome says + key points ✓/✕. Oracle line. Six grades with interval + ease preview. Footer: session ◆◆◈◇…, "⏎ Strike & continue", ease/reps. **Quota fallback:** no Oracle line, key points shown as an unchecked self-check list.
+
+**Study (B5).** `.kv-study`, no scene, no motion (`.kv-calm`). Thin progress line at the very top. Chapters as a list with ✓ and the current item banded; session stats below. Reading column 21px. Notes as marginalia (italic, superscript numerals) aligned to their highlights. Chapter-end checkpoint between two `.kv-rule`s (out of scope until 6.3 — the slot stays empty without it). Code blocks as plates. Hoot in the right margin.
+
+**Rune Atlas (B6).** `.kv-sky` star chart: runes are stars (size = tomes, brightness = seal; ember + breathing = fading; frost = new; dotted ring = unread). Edges: solid = co-occurrence, dotted = vector, bright = bound by you (provenance already returned by the API, ADR-0009/0010). Constellation names need regions (6.2, out of scope) — without them, omit the labels. Right panel: rune name, counts, lore + strength %, bound-to list, prompts.
+
+**Banner (B3′).** "TOME INSCRIBED", "THE WRAITH IS BANISHED", "LEVEL VIII". Black band, caps, warm faint glow, 3s, once.
+
+---
+
+## 9. Scroll highlight
+
+Drawing across text unrolls a vellum scroll **behind** the words; the start rod stays put, the rolled rod follows the pointer.
+
+- Touching an existing mark turns band and rod ember while dragging. Releasing over an overlap rolls the scroll back to the start (eased, length-proportional ≤ 0.9s) and gently shakes the old mark. Releasing on clear text: the vellum settles into a sealed mark, "+5 knowledge" rises once, the action bar appears (N Note · B Bind rune · C Copy).
+- Dragging from the edge of an existing mark extends it.
+- Backend: `409 HIGHLIGHT_OVERLAP`, `PATCH /highlights/:id` to extend; offsets on rendered text + stored quote for re-anchoring (Addendum 1 · N4, AQ2).
+- Keyboard: select with Shift+arrows, press H. Touch: long-press to start. Reduced motion: no animation, instant result.
+- Implementation: keep native selection (made transparent via `::selection`) so copy and screen readers still work; draw the band and rods in overlay layers from `Range.getClientRects()`.
 
 ---
 
 ## 10. Motion
 
-Defined in `tokens.css`. Always `steps()` timing — never smooth easing curves.
+Slow, eased, organic — the opposite of v1's stepped pixel motion.
 
-| Class                    | Where                                                            |
-| ------------------------ | ---------------------------------------------------------------- |
-| `.kv-blink`              | Hoot's eyelid layer (built into the sprite)                      |
-| `.kv-bob` + `.kv-shadow` | Idle boss, victory chest                                         |
-| `.kv-flick`              | Torches, candle, streak flame                                    |
-| `.kv-mote`               | 10–15 gold dust motes rising inside a scene                      |
-| `.kv-shine`              | XP bar only                                                      |
-| `.kv-float`              | "+40 XP" after an event — **plays once**                         |
-| `.kv-pulse`              | Needs attention: due badge, today cell, current card, fading bar |
-| `.kv-crawl`              | AI pipeline working                                              |
-| `.kv-wobble`             | Failed item                                                      |
-| `.kv-hit`                | Boss takes a hit — **once per answer**                           |
-| `.kv-caret`              | Terminal / scribing cursor                                       |
+| Class         | Where                                             |
+| ------------- | ------------------------------------------------- |
+| `.kv-drift`   | the Wraith, distant shapes                        |
+| `.kv-breathe` | Wraith eyes, fading stars, current session marker |
+| `.kv-flame`   | candle beside Vigil                               |
+| `.kv-rise`    | "+5 knowledge" — once per event                   |
+| `kv-banner`   | notification banner — once                        |
+| `kv-shake`    | an existing mark refusing an overlap — once       |
 
-Rules: loops stay small (≤ 8px movement). Big moments (victory confetti, level up) happen once per event. Nothing animates inside the reading column. `prefers-reduced-motion` disables everything (already in `tokens.css`); also expose a "Motion" toggle in Settings.
+Calm zones (`.kv-calm`) and `prefers-reduced-motion` disable all of it. Expose a Motion toggle in settings (`reducedMotion`, ADR-0014 · D9).
 
 ---
 
-## 11. Screen patterns
+## 11. Accessibility
 
-- **Archive (library)**: top bar (logo, pixel nav, streak, gems, gold "Add tome") · left 330px column = character sheet (avatar + level, XP bar, heatmap, side quests, Hoot bubble at the bottom) · main = quest banner scene (title, due count, top runes, "Begin trial", loot preview, boss on the right) + tome list with filters `All / Enchanted / Scribing / Fizzled / Fading`.
-- **Study (reader)**: chapters left (✓ read, ▸ current) + candle timer · reading column centre (sans 18px, gold highlight with underline, small toolbar Note / Bind rune / Copy + "+5 XP") · right margin = Hoot whisper next to the relevant passage, runes with 5-step confidence bars, unsure rune box · rune pickup toast.
-- **Trial (review)**: arena scene (Hoot left, boss right with HP bar) · question on parchment · answer in terminal · Oracle bubble · strike buttons 1–5 + Next · session track · right column: next encounter (interval, EF, reps as text + mini timeline), battle log, rune power, shortcuts.
-- **Victory**: "Quest complete!" pixel 48px gold, bobbing chest, confetti once, +XP and level bar, loot list (gems, streak, runes strengthened), Hoot bubble naming the one weak card, cost line, "Back to Archive" / "5 more cards".
-
----
-
-## 12. Accessibility
-
-- Real `<button>`, `<a href>`, `<input>` + `<label>`; icon-only buttons get `aria-label`.
-- Text contrast ≥ 4.5:1 (all text tokens pass on `--kv-bg`; on panels use `--kv-muted` or brighter).
-- Every bar is a `role="meter"`; every heatmap/track has a text alternative.
-- Focus ring: `2px solid var(--kv-mana)`, offset 3px — never removed.
-- Keyboard: `1–5` strike, `⏎` next, `space` reveal, `esc` leave session.
-- Colour is never the only signal (glyph or word alongside).
+- Text contrast ≥ 4.5:1: `--kv-ash-2` is the darkest permitted text colour; never place body text on the unveiled scene.
+- Real `<button>` / `<a href>`; every prompt and grade is keyboard-reachable; keys: 0–5 grade, ⏎ continue, Esc leave, N/B/C on a mark, H to mark a selection.
+- Bars carry `role="meter"` + values; the star chart has a text alternative and a list view of the selected rune.
+- Focus: `1px solid --kv-bone-hi`, offset 3px — never removed.
+- Colour is never the only signal.
 
 ---
 
-## 13. Anti-slop checklist
+## 12. Anti-slop checklist
 
-Before shipping a screen, check:
-
-- [ ] Not a grid of identical bordered boxes — at least 3 different surface types.
-- [ ] No blur shadows, glows, rounded corners, purple-to-blue gradients or glassmorphism.
-- [ ] No uppercase letter-spaced micro-labels; labels are pixel 13px sentence case.
-- [ ] No generic stat cards ("142 / Total articles") — numbers live in sentences or rows.
-- [ ] Every friendly line references real user data.
-- [ ] Each colour used only for its one meaning.
-- [ ] Exactly one gold primary button.
-- [ ] Something on screen is gently alive (blink, flicker, pulse) — and nothing in the reading area moves.
-- [ ] Empty space has a purpose (Hoot, side quests, battle log) or is deliberate breathing room — not leftover.
-- [ ] No emoji, no Phosphor/Lucide line icons mixed with pixel art.
+- [ ] No boxes inside boxes; at most one `.kv-sheet` per screen.
+- [ ] No staged materials: no brick walls, stone slabs, wax seals, wooden frames, parchment cards as UI.
+- [ ] No neon, no saturated glows, no glassmorphism, no rounded cards, no confetti.
+- [ ] Every lore line has its plain number next to it.
+- [ ] Calm zones are still: nothing moves behind the text being read or answered.
+- [ ] One accent per meaning; ember only for urgency.
+- [ ] Hoot / Oracle lines quote real data.
+- [ ] Caps only for short English labels; Vietnamese always in EB Garamond.
+- [ ] The scene is visible somewhere (Archive, Trial) — but text never sits on it without a veil.
 
 ---
 
-## 14. Implementation (apps/web, Next.js)
+## 13. Implementation (apps/web, Next.js 14 + Tailwind)
 
 **Files**
 
 ```
-apps/web/src/styles/tokens.css          ← from this kit
-apps/web/src/styles/components.css      ← from this kit
-apps/web/src/components/quest/PixelSprite.tsx   ← pixel-sprites.tsx
-apps/web/src/components/quest/*         ← Button, SegBar, Rune, Bubble, Toast… thin React wrappers over the classes
-docs/DESIGN_SYSTEM.md                   ← this file
+apps/web/src/styles/tokens.css
+apps/web/src/styles/components.css
+apps/web/src/components/vigil/scene-art.tsx      # Backdrop, Wraith, OwlMark, CandleFlame
+apps/web/src/components/vigil/*                  # thin wrappers: Prompt, Rule, Stat, Grade, Subtitle, Banner, AnswerSheet…
+docs/DESIGN_SYSTEM.md
 ```
 
 **Fonts** (`app/layout.tsx`):
 
 ```tsx
-import { Pixelify_Sans, Be_Vietnam_Pro, JetBrains_Mono } from 'next/font/google';
-
-const pixel = Pixelify_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-pixel',
-});
-const sans = Be_Vietnam_Pro({
-  subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600'],
-  variable: '--font-sans',
-});
-const mono = JetBrains_Mono({
+import { EB_Garamond, Cinzel, JetBrains_Mono } from 'next/font/google';
+const serif = EB_Garamond({
   subsets: ['latin', 'vietnamese'],
   weight: ['400', '500'],
+  style: ['normal', 'italic'],
+  variable: '--font-serif',
+});
+const caps = Cinzel({ subsets: ['latin'], weight: ['500'], variable: '--font-caps' });
+const mono = JetBrains_Mono({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['400'],
   variable: '--font-mono',
 });
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="vi" className={`${pixel.variable} ${sans.variable} ${mono.variable}`}>
-      <body className="kv kv-ground">{children}</body>
-    </html>
-  );
-}
+// <html className={`${serif.variable} ${caps.variable} ${mono.variable}`}><body className="kv kv-type kv-ground">
 ```
 
-Then in `tokens.css` point the font tokens at the next/font variables:
-`--kv-font-pixel: var(--font-pixel), sans-serif;` (same for sans and mono).
+Point the font tokens at those variables: `--kv-font-serif: var(--font-serif), Georgia, serif;` (same for caps, mono).
 
-**Tailwind (optional)** — map tokens, don't duplicate hex values.
+**Tailwind** — map tokens, never duplicate values: colours `kv.bone`, `kv.ash`, `kv.ember`, `kv.frost`, `kv.rune`, `kv.moss`, `kv.ground`; fonts `serif`, `caps`, `mono`; `borderRadius: { DEFAULT: '0', none: '0', full: '9999px' }`. Keep `components.css` in `@layer components`.
 
-Tailwind v4 (`globals.css`):
+**Backdrop**: `scene-art.tsx` is the code fallback. The design reaches its intended quality with a painted or AI-generated background image (sunken library arcade, mist, candlelight); keep the image ≤ 250 KB (AVIF/WebP), render `<Wraith/>` and veils on top, and fall back to `<Backdrop/>` if the image fails.
 
-```css
-@import 'tailwindcss';
-@import '../styles/tokens.css';
-@import '../styles/components.css' layer(components);
+**Rules for agents**
 
-@theme inline {
-  --color-kv-bg: var(--kv-bg);
-  --color-kv-panel: var(--kv-panel);
-  --color-kv-edge: var(--kv-edge);
-  --color-kv-text: var(--kv-text);
-  --color-kv-muted: var(--kv-muted);
-  --color-kv-faint: var(--kv-faint);
-  --color-kv-gold: var(--kv-gold);
-  --color-kv-ember: var(--kv-ember);
-  --color-kv-xp: var(--kv-xp);
-  --color-kv-mana: var(--kv-mana);
-  --color-kv-rune: var(--kv-rune);
-  --color-kv-parch: var(--kv-parch);
-  --font-pixel: var(--kv-font-pixel);
-  --font-sans: var(--kv-font-sans);
-  --font-mono: var(--kv-font-mono);
-  --radius-*: initial;
-  --shadow-kv-sm: var(--kv-shadow-sm);
-  --shadow-kv-md: var(--kv-shadow-md);
-}
-```
-
-Tailwind v3: same mapping under `theme.extend.colors.kv`, `fontFamily`, `boxShadow`, and set `borderRadius: { none: '0', DEFAULT: '0' }`.
-
-**Code rules for agents**
-
-1. Never hard-code a hex, font name or shadow — use `var(--kv-*)` or the mapped Tailwind class.
-2. Reuse `components.css` classes / `components/quest/*`; don't create parallel button or badge styles.
-3. Sprites only through `<PixelSprite>`; add new sprites to `SPRITES` as character maps.
-4. Animations only from the `kv-*` keyframes; one-shot effects (`.kv-float`, `.kv-hit`, confetti) are triggered by state (re-mount via `key`), not left looping.
-5. Pixel font never on Vietnamese strings or paragraphs.
-6. Map domain → UI words via one dictionary (e.g. `messages/en.json`, `messages/vi.json`), not scattered literals.
-7. Run the anti-slop checklist (§13) on every new screen.
+1. Never hard-code a colour, font or easing — use `var(--kv-*)` or the mapped Tailwind class.
+2. Reuse `components.css` / `components/vigil/*`; do not create parallel button, card or badge styles.
+3. Calm zones: wrap Study and the Trial question area in `.kv-calm`.
+4. Copy comes from next-intl keys (`vigil.*`, `hoot.*`, `oracle.*`, `lore.*`); lore templates take numeric params and render the number alongside.
+5. One-shot effects (`kv-rise`, banner, shake) are triggered by state (re-mount via `key`), never left looping.
+6. Run the checklist in §12 on every new screen.
