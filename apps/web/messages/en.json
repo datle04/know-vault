@@ -48,6 +48,7 @@
       "notFound": "Article not found.",
       "backToLibrary": "Back to library",
       "openOriginal": "View original",
+      "notesLink": "Notes on this article",
       "highlights": {
         "create": "Highlight selection",
         "colors": {
@@ -156,6 +157,7 @@
     "similarTitle": "Similar (semantic)",
     "similarHint": "Concepts close in meaning, even from other articles.",
     "emptyConnections": "No connections found yet.",
+    "notesLink": "Notes tagged with this concept",
     "sourceLabels": {
       "CO_OCCURRENCE": "shared articles",
       "USER_CREATED": "you linked",
@@ -174,7 +176,7 @@
     "title": "Notes",
     "loading": "Loading notes…",
     "error": "Could not load your notes.",
-    "empty": "No notes yet. Highlight a passage while reading to write one.",
+    "empty": "No notes yet. Write one above, or highlight a passage while reading.",
     "emptyFiltered": "No notes match this filter.",
     "clearFilter": "Clear filter",
     "filteredByArticle": "Notes on one article",
@@ -188,6 +190,23 @@
       "save": "Save concepts",
       "saving": "Saving…",
       "error": "Could not save the concepts. Please try again."
+    },
+    "composer": {
+      "label": "New note",
+      "placeholder": "Write a note…",
+      "save": "Add note",
+      "saving": "Saving…",
+      "error": "Could not save the note. Please try again."
+    },
+    "card": {
+      "edit": "Edit",
+      "save": "Save",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "confirmDelete": "Delete this note?",
+      "confirmDeleteWithHighlight": "Delete this note? The highlight stays on the article.",
+      "confirm": "Delete",
+      "error": "Could not save the change. Please try again."
     }
   }
 }

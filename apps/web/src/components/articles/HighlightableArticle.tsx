@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArticleContent } from './ArticleContent';
+import { MarkdownContent } from '../markdown/MarkdownContent';
 import { HighlightToolbar } from './HighlightToolbar';
 import { selectionToSourceRange, type SourceRange } from '@/lib/markdown/selection-offsets';
 import { errorCodeOf } from '@/lib/error-code';
@@ -132,7 +132,7 @@ export function HighlightableArticle({
       )}
 
       <div ref={containerRef} onMouseUp={capture} onKeyUp={capture} onClick={onContentClick}>
-        <ArticleContent content={content} highlights={highlights} />
+        <MarkdownContent content={content} highlights={highlights} />
       </div>
 
       {pending && (

@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { ArticleContent } from './ArticleContent';
+import { MarkdownContent } from './MarkdownContent';
 
 const content = 'A **B-tree** keeps data sorted.';
 
-describe('ArticleContent', () => {
+describe('MarkdownContent', () => {
   it('renders markdown without highlights', () => {
-    const { container } = render(<ArticleContent content={content} />);
+    const { container } = render(<MarkdownContent content={content} />);
 
     expect(screen.getByText('B-tree').tagName).toBe('SPAN');
     expect(container.querySelector('strong')).not.toBeNull();
@@ -16,7 +16,7 @@ describe('ArticleContent', () => {
   it('marks the source range a highlight covers', () => {
     // 'B-tree' sits at [4, 10) of the source, inside the ** markers.
     render(
-      <ArticleContent
+      <MarkdownContent
         content={content}
         highlights={[{ id: 'hl-1', startPos: 4, endPos: 10, color: 'yellow' }]}
       />,
@@ -30,7 +30,7 @@ describe('ArticleContent', () => {
 
   it('splits a text node at the highlight boundary', () => {
     const { container } = render(
-      <ArticleContent
+      <MarkdownContent
         content="plain words here"
         highlights={[{ id: 'hl-1', startPos: 6, endPos: 11, color: 'blue' }]}
       />,
@@ -41,7 +41,7 @@ describe('ArticleContent', () => {
   });
 
   it('carries the source offset on every text node', () => {
-    const { container } = render(<ArticleContent content="hello" />);
+    const { container } = render(<MarkdownContent content="hello" />);
 
     const span = container.querySelector('[data-src-start]');
     expect(span?.getAttribute('data-src-start')).toBe('0');

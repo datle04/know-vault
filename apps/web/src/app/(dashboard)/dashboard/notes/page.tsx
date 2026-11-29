@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useNotes } from '@/hooks/useNotes';
-import { ArticleContent } from '@/components/articles/ArticleContent';
-import { NoteConceptTags } from '@/components/notes/NoteConceptTags';
+import { NoteCard } from '@/components/notes/NoteCard';
+import { NoteComposer } from '@/components/notes/NoteComposer';
 
 function NotesList() {
   const t = useTranslations('notes');
@@ -38,6 +38,14 @@ function NotesList() {
         </p>
       )}
 
+      {/* A standalone note would not match an active filter, so it would
+          vanish the moment it was created. */}
+      {!filtered && (
+        <div className="mt-6">
+          <NoteComposer />
+        </div>
+      )}
+
       {isLoading && <p className="mt-6 text-sm text-gray-500 dark:text-gray-400">{t('loading')}</p>}
       {isError && <p className="mt-6 text-sm text-red-600 dark:text-red-400">{t('error')}</p>}
       {!isLoading && !isError && notes.length === 0 && (
@@ -48,35 +56,7 @@ function NotesList() {
 
       <div className="mt-6 space-y-4">
         {notes.map((note) => (
-          <article
-            key={note.id}
-            className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"
-          >
-            <div className="flex items-baseline justify-between gap-3 text-xs text-gray-500 dark:text-gray-400">
-              {note.articleId ? (
-                <Link
-                  href={`/dashboard/articles/${note.articleId}`}
-                  className="truncate text-blue-600 hover:underline dark:text-blue-400"
-                >
-                  {note.articleTitle}
-                </Link>
-              ) : (
-                <span>{t('noArticle')}</span>
-              )}
-              <span className="shrink-0">{new Date(note.createdAt).toLocaleDateString()}</span>
-            </div>
-
-            <div className="mt-2">
-              <ArticleContent content={note.content} />
-            </div>
-
-            {/* State starts from the tags, so a saved change must remount it. */}
-            <NoteConceptTags
-              key={note.concepts.map((c) => `${c.id}:${c.source}`).join(',')}
-              noteId={note.id}
-              concepts={note.concepts}
-            />
-          </article>
+          <NoteCard key={note.id} note={note} />
         ))}
       </div>
     </div>

@@ -50,6 +50,13 @@ export default function ConceptDetailPage() {
 
       {c.description && <p className="mt-3 text-gray-600 dark:text-gray-300">{c.description}</p>}
 
+      <Link
+        href={`/dashboard/notes?conceptId=${c.id}`}
+        className="mt-3 inline-block text-sm text-blue-600 hover:underline dark:text-blue-400"
+      >
+        {t('notesLink')} →
+      </Link>
+
       {c.articles.length > 0 && (
         <section className="mt-6">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">

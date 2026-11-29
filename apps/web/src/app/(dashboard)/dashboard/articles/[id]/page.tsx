@@ -47,14 +47,22 @@ export default function ArticleReaderPage() {
         <ArticleStatusBadge status={a.status} />
       </div>
 
-      <a
-        href={a.url}
-        target="_blank"
-        rel="noreferrer noopener"
-        className="mt-2 inline-block text-xs text-gray-400 hover:underline dark:text-gray-500"
-      >
-        {t('openOriginal')}
-      </a>
+      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
+        <a
+          href={a.url}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="text-gray-400 hover:underline dark:text-gray-500"
+        >
+          {t('openOriginal')}
+        </a>
+        <Link
+          href={`/dashboard/notes?articleId=${a.id}`}
+          className="text-blue-600 hover:underline dark:text-blue-400"
+        >
+          {t('notesLink')}
+        </Link>
+      </div>
 
       <hr className="my-6 border-gray-200 dark:border-gray-700" />
 
