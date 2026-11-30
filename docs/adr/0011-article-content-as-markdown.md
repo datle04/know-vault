@@ -64,7 +64,8 @@ typography.**
   that is strictly better than the old undercount.
 - `contentHash` now hashes the Markdown — the string actually stored, rather
   than a derived string that is thrown away.
-- `ArticleContent` renders with `remark-gfm` and Tailwind's `prose` classes.
+- `MarkdownContent` (named `ArticleContent` until Phase 5 PR 5) renders with
+  `remark-gfm` and Tailwind's `prose` classes.
   **`rehype-raw` is deliberately not used**, so raw HTML is dropped rather than
   rendered. The web save path accepts arbitrary pasted input and the backend
   stores it unsanitised; react-markdown's default behaviour is what keeps that
@@ -156,4 +157,4 @@ recorded separately in the highlight-anchoring ADR.
 - `apps/api/src/common/content/chunk-content.ts`
 - `apps/api/src/modules/extension/extension.service.ts`
 - `apps/api/scripts/backfill-article-markdown.ts`
-- `apps/web/src/components/articles/ArticleContent.tsx`
+- `apps/web/src/components/markdown/MarkdownContent.tsx`

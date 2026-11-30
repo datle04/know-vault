@@ -155,7 +155,7 @@ Store an XPath or CSS path to a node plus an offset inside it.
 - Pros: trivial rendering.
 - Cons: the stored content stops being the source of truth, `rehype-raw` would
   become necessary to render it, and that is the XSS hole that
-  `ArticleContent.tsx` deliberately avoids.
+  `MarkdownContent.tsx` deliberately avoids.
 
 ## Consequences
 
