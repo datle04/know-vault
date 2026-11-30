@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "judgedAgainstArticleCount": 8,
+  "queries": [
+    {
+      "id": "q-kw-01",
+      "text": "pages_per_range",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-brin-index"]
+    },
+    {
+      "id": "q-kw-02",
+      "text": "inverted index",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-gin-index"]
+    },
+    {
+      "id": "q-kw-03",
+      "text": "index-only scan",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-partial-index"]
+    },
+    {
+      "id": "q-kw-04",
+      "text": "Cache-Control max-age",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-http-caching"]
+    },
+    {
+      "id": "q-kw-05",
+      "text": "write amplification",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-lsm-tree", "art-gin-index"]
+    },
+    {
+      "id": "q-kw-06",
+      "text": "compaction",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-lsm-tree"]
+    },
+    {
+      "id": "q-pp-01",
+      "text": "my table is enormous and the rows arrive in date order, how do I index it without a huge index",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-brin-index"]
+    },
+    {
+      "id": "q-pp-02",
+      "text": "I only ever look rows up by exact match, never by a range",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-hash-index"]
+    },
+    {
+      "id": "q-pp-03",
+      "text": "answer a query without reading the table itself",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-partial-index"]
+    },
+    {
+      "id": "q-pp-04",
+      "text": "writes are slow because updating the index in place thrashes the disk",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-lsm-tree"]
+    },
+    {
+      "id": "q-pp-05",
+      "text": "stop serving outdated data from memory after the record changes",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-cache-invalidation"]
+    },
+    {
+      "id": "q-pp-06",
+      "text": "tell the browser how long it may keep its own copy",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-http-caching"]
+    },
+    {
+      "id": "q-pp-07",
+      "text": "search inside text and inside a list held in one column",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-gin-index"]
+    },
+    {
+      "id": "q-mx-01",
+      "text": "index types for write heavy workloads",
+      "kind": "mixed",
+      "relevantArticleIds": ["art-lsm-tree", "art-b-tree-index"]
+    },
+    {
+      "id": "q-mx-02",
+      "text": "freshness and staleness of cached data",
+      "kind": "mixed",
+      "relevantArticleIds": ["art-cache-invalidation", "art-http-caching"]
+    },
+    {
+      "id": "q-mx-03",
+      "text": "how PostgreSQL walks index pages to find a row",
+      "kind": "mixed",
+      "relevantArticleIds": ["art-b-tree-index"]
+    },
+    {
+      "id": "q-mx-04",
+      "text": "specialised index for data a B-tree handles badly",
+      "kind": "mixed",
+      "relevantArticleIds": ["art-gin-index", "art-brin-index"]
+    },
+    {
+      "id": "q-mx-05",
+      "text": "narrow an index down to only the rows you actually query",
+      "kind": "mixed",
+      "relevantArticleIds": ["art-partial-index"]
+    }
+  ]
+}
