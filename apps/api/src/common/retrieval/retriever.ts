@@ -1,0 +1,22 @@
+/**
+ * One ranked retrieval strategy. Exploration 1 compares implementations of this
+ * interface, so the benchmark measures the code that ships.
+ */
+export interface RetrievalHit {
+  id: string;
+  /** Strategy-specific. Comparable within one retriever, not across them. */
+  score: number;
+}
+
+export interface RetrievalParams {
+  query: string;
+  userId: string;
+  limit: number;
+  offset?: number;
+}
+
+export interface Retriever {
+  readonly name: string;
+  retrieve(params: RetrievalParams): Promise<RetrievalHit[]>;
+  count(params: Omit<RetrievalParams, 'limit' | 'offset'>): Promise<number>;
+}

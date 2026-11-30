@@ -10,6 +10,7 @@ import { ArticleUrl } from '../../domain/article/article-url.vo.js';
 import { ArticleStatus } from '../../domain/article/article-status.vo.js';
 import { CONCEPT_REPOSITORY } from '../../domain/concept/concept.repository.js';
 import { HIGHLIGHT_REPOSITORY } from '../../domain/highlight/highlight.repository.js';
+import { FtsRetriever } from '../../common/retrieval/fts.retriever.js';
 
 const makeArticle = (overrides: { userId?: string; id?: string } = {}) =>
   Article.reconstitute({
@@ -51,6 +52,12 @@ const mockProcessor = {
   process: vi.fn().mockResolvedValue(undefined),
 };
 
+const mockFts = {
+  name: 'fts',
+  retrieve: vi.fn(),
+  count: vi.fn(),
+};
+
 const mockConceptRepo = {
   deleteOrphaned: vi.fn(),
 };
@@ -70,6 +77,8 @@ describe('ArticlesService', () => {
     mockRepo.save.mockResolvedValue(undefined);
     mockRepo.delete.mockResolvedValue(undefined);
     mockHighlightRepo.findAllByArticle.mockResolvedValue([]);
+    mockFts.retrieve.mockResolvedValue([]);
+    mockFts.count.mockResolvedValue(0);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -79,6 +88,8 @@ describe('ArticlesService', () => {
         { provide: ArticleProcessorService, useValue: mockProcessor },
         { provide: CONCEPT_REPOSITORY, useValue: mockConceptRepo },
         { provide: HIGHLIGHT_REPOSITORY, useValue: mockHighlightRepo },
+        { provide: HIGHLIGHT_REPOSITORY, useValue: mockHighlightRepo },
+        { provide: FtsRetriever, useValue: mockFts },
       ],
     }).compile();
 
@@ -143,9 +154,9 @@ describe('ArticlesService', () => {
     });
 
     it('uses FTS search when a search query is provided', async () => {
-      mockPrisma.$queryRaw
-        .mockResolvedValueOnce([{ id: 'a' }])
-        .mockResolvedValueOnce([{ count: BigInt(1) }]);
+      mockFts.retrieve.mockResolvedValue([{ id: 'a', score: 0.5 }]);
+      mockFts.count.mockResolvedValue(1);
+      mockPrisma.article.findMany.mockResolvedValue([{ id: 'a' }]);
 
       const result = await service.findAll('user-id', {
         search: 'typescript',
@@ -153,10 +164,44 @@ describe('ArticlesService', () => {
         limit: 20,
       });
 
-      expect(result.articles).toHaveLength(1);
+      expect(result.articles).toEqual([{ id: 'a' }]);
       expect(result.total).toBe(1);
-      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(2);
+      expect(mockFts.retrieve).toHaveBeenCalledWith({
+        query: 'typescript',
+        userId: 'user-id',
+        limit: 20,
+        offset: 0,
+      });
       expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('reapplies the retriever ranking that findMany does not preserve', async () => {
+      mockFts.retrieve.mockResolvedValue([
+        { id: 'b', score: 0.9 },
+        { id: 'a', score: 0.1 },
+      ]);
+      mockFts.count.mockResolvedValue(2);
+      mockPrisma.article.findMany.mockResolvedValue([{ id: 'a' }, { id: 'b' }]);
+
+      const result = await service.findAll('user-id', {
+        search: 'typescript',
+        page: 1,
+        limit: 20,
+      });
+
+      expect(result.articles.map((a) => a.id)).toEqual(['b', 'a']);
+    });
+
+    it('skips the row fetch when nothing matched', async () => {
+      const result = await service.findAll('user-id', {
+        search: 'nothing',
+        page: 1,
+        limit: 20,
+      });
+
+      expect(result.articles).toEqual([]);
+      expect(result.total).toBe(0);
+      expect(mockPrisma.article.findMany).not.toHaveBeenCalled();
     });
   });
 
