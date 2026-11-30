@@ -27,7 +27,9 @@
     "typecheck": "tsc --noEmit",
     "backfill:concept-embeddings": "tsx scripts/backfill-concept-embeddings.ts",
     "backfill:article-markdown": "tsx scripts/backfill-article-markdown.ts",
-    "cleanup:orphan-concepts": "tsx scripts/cleanup-orphan-concepts.ts"
+    "cleanup:orphan-concepts": "tsx scripts/cleanup-orphan-concepts.ts",
+    "test:int": "vitest run --config ./vitest.integration.config.ts",
+    "benchmark:corpus": "tsx scripts/generate-benchmark-corpus.ts"
   },
   "dependencies": {
     "@google/genai": "^2.10.0",
@@ -59,6 +61,7 @@
     "@nestjs/cli": "^10.0.0",
     "@nestjs/schematics": "^10.0.0",
     "@nestjs/testing": "^10.0.0",
+    "@testcontainers/postgresql": "^12.2.2",
     "@types/bcrypt": "^6.0.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.0",
@@ -81,6 +84,7 @@
     "prisma": "^6.19.3",
     "source-map-support": "^0.5.21",
     "supertest": "^7.0.0",
+    "testcontainers": "^12.2.2",
     "ts-loader": "^9.4.3",
     "ts-node": "^10.9.1",
     "tsconfig-paths": "^4.2.0",

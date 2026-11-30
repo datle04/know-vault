@@ -7,6 +7,7 @@ import { ARTICLE_REPOSITORY } from '../../domain/article/article.repository.js';
 import { PrismaArticleRepository } from '../../infrastructure/persistence/prisma-article.repository.js';
 import { ConceptsModule } from '../concepts/concepts.module.js';
 import { HighlightsModule } from '../highlights/highlights.module.js';
+import { FtsRetriever } from '@/common/retrieval/fts.retriever.js';
 
 @Module({
   imports: [AiModule, ConceptsModule, HighlightsModule],
@@ -14,6 +15,7 @@ import { HighlightsModule } from '../highlights/highlights.module.js';
   providers: [
     ArticlesService,
     ArticleProcessorService,
+    FtsRetriever,
     // Bind the domain interface to its Prisma implementation (Exploration 4-B).
     { provide: ARTICLE_REPOSITORY, useClass: PrismaArticleRepository },
   ],

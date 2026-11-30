@@ -1,0 +1,184 @@
+{
+  "measuredAt": "2026-11-30T18:40:57.545Z",
+  "retriever": "fts",
+  "queryCount": 18,
+  "mrr": 0.3888888888888889,
+  "recall": {
+    "1": 0.3333333333333333,
+    "5": 0.3888888888888889,
+    "10": 0.3888888888888889
+  },
+  "ndcg": {
+    "1": 0.3888888888888889,
+    "5": 0.3888888888888889,
+    "10": 0.3888888888888889
+  },
+  "latencyMs": {
+    "p50": 8.793699999999944,
+    "p95": 11.076000000000022
+  },
+  "perQuery": [
+    {
+      "queryId": "q-kw-01",
+      "kind": "keyword",
+      "latencyMs": 11.076000000000022,
+      "result": {
+        "ranked": ["art-brin-index"],
+        "relevant": ["art-brin-index"]
+      }
+    },
+    {
+      "queryId": "q-kw-02",
+      "kind": "keyword",
+      "latencyMs": 8.841800000000035,
+      "result": {
+        "ranked": ["art-gin-index"],
+        "relevant": ["art-gin-index"]
+      }
+    },
+    {
+      "queryId": "q-kw-03",
+      "kind": "keyword",
+      "latencyMs": 8.977100000000064,
+      "result": {
+        "ranked": ["art-partial-index"],
+        "relevant": ["art-partial-index"]
+      }
+    },
+    {
+      "queryId": "q-kw-04",
+      "kind": "keyword",
+      "latencyMs": 8.546100000000024,
+      "result": {
+        "ranked": ["art-http-caching"],
+        "relevant": ["art-http-caching"]
+      }
+    },
+    {
+      "queryId": "q-kw-05",
+      "kind": "keyword",
+      "latencyMs": 10.050100000000043,
+      "result": {
+        "ranked": ["art-lsm-tree", "art-gin-index"],
+        "relevant": ["art-lsm-tree", "art-gin-index"]
+      }
+    },
+    {
+      "queryId": "q-kw-06",
+      "kind": "keyword",
+      "latencyMs": 11.016300000000001,
+      "result": {
+        "ranked": ["art-lsm-tree", "art-partial-index", "art-hash-index"],
+        "relevant": ["art-lsm-tree"]
+      }
+    },
+    {
+      "queryId": "q-pp-01",
+      "kind": "paraphrase",
+      "latencyMs": 8.762200000000007,
+      "result": {
+        "ranked": [],
+        "relevant": ["art-brin-index"]
+      }
+    },
+    {
+      "queryId": "q-pp-02",
+      "kind": "paraphrase",
+      "latencyMs": 8.402100000000019,
+      "result": {
+        "ranked": [],
+        "relevant": ["art-hash-index"]
+      }
+    },
+    {
+      "queryId": "q-pp-03",
+      "kind": "paraphrase",
+      "latencyMs": 7.661000000000058,
+      "result": {
+        "ranked": [],
+        "relevant": ["art-partial-index"]
+      }
+    },
+    {
+      "queryId": "q-pp-04",
+      "kind": "paraphrase",
+      "latencyMs": 8.33260000000007,
+      "result": {
+        "ranked": [],
+        "relevant": ["art-lsm-tree"]
+      }
+    },
+    {
+      "queryId": "q-pp-05",
+      "kind": "paraphrase",
+      "latencyMs": 7.758899999999926,
+      "result": {
+        "ranked": [],
+        "relevant": ["art-cache-invalidation"]
+      }
+    },
+    {
+      "queryId": "q-pp-06",
+      "kind": "paraphrase",
+      "latencyMs": 8.793699999999944,
+      "result": {
+        "ranked": [],
+        "relevant": ["art-http-caching"]
+      }
+    },
+    {
+      "queryId": "q-pp-07",
+      "kind": "paraphrase",
+      "latencyMs": 7.811899999999923,
+      "result": {
+        "ranked": [],
+        "relevant": ["art-gin-index"]
+      }
+    },
+    {
+      "queryId": "q-mx-01",
+      "kind": "mixed",
+      "latencyMs": 8.894300000000044,
+      "result": {
+        "ranked": ["art-brin-index"],
+        "relevant": ["art-lsm-tree", "art-b-tree-index"]
+      }
+    },
+    {
+      "queryId": "q-mx-02",
+      "kind": "mixed",
+      "latencyMs": 8.8442,
+      "result": {
+        "ranked": ["art-cache-invalidation", "art-http-caching"],
+        "relevant": ["art-cache-invalidation", "art-http-caching"]
+      }
+    },
+    {
+      "queryId": "q-mx-03",
+      "kind": "mixed",
+      "latencyMs": 7.713700000000017,
+      "result": {
+        "ranked": [],
+        "relevant": ["art-b-tree-index"]
+      }
+    },
+    {
+      "queryId": "q-mx-04",
+      "kind": "mixed",
+      "latencyMs": 7.905799999999999,
+      "result": {
+        "ranked": [],
+        "relevant": ["art-gin-index", "art-brin-index"]
+      }
+    },
+    {
+      "queryId": "q-mx-05",
+      "kind": "mixed",
+      "latencyMs": 9.05320000000006,
+      "result": {
+        "ranked": ["art-brin-index"],
+        "relevant": ["art-partial-index"]
+      }
+    }
+  ]
+}
