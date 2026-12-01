@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "judgedAgainstArticleCount": 8,
+  "version": 2,
+  "judgedAgainstArticleCount": 48,
   "queries": [
     {
       "id": "q-kw-01",
@@ -10,7 +10,7 @@
     },
     {
       "id": "q-kw-02",
-      "text": "inverted index",
+      "text": "pending list",
       "kind": "keyword",
       "relevantArticleIds": ["art-gin-index"]
     },
@@ -18,7 +18,7 @@
       "id": "q-kw-03",
       "text": "index-only scan",
       "kind": "keyword",
-      "relevantArticleIds": ["art-partial-index"]
+      "relevantArticleIds": ["art-partial-index", "art-b-tree-index"]
     },
     {
       "id": "q-kw-04",
@@ -28,15 +28,75 @@
     },
     {
       "id": "q-kw-05",
-      "text": "write amplification",
+      "text": "XFetch",
       "kind": "keyword",
-      "relevantArticleIds": ["art-lsm-tree", "art-gin-index"]
+      "relevantArticleIds": ["art-cache-stampede"]
     },
     {
       "id": "q-kw-06",
-      "text": "compaction",
+      "text": "allkeys-lru",
       "kind": "keyword",
-      "relevantArticleIds": ["art-lsm-tree"]
+      "relevantArticleIds": ["art-redis-eviction"]
+    },
+    {
+      "id": "q-kw-07",
+      "text": "TinyLFU",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-cdn-edge-cache"]
+    },
+    {
+      "id": "q-kw-08",
+      "text": "reciprocal rank fusion",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-rank-fusion"]
+    },
+    {
+      "id": "q-kw-09",
+      "text": "SIREAD locks",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-serializable-snapshot"]
+    },
+    {
+      "id": "q-kw-10",
+      "text": "pg_advisory_lock",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-advisory-locks"]
+    },
+    {
+      "id": "q-kw-11",
+      "text": "Coffman conditions",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-deadlocks"]
+    },
+    {
+      "id": "q-kw-12",
+      "text": "ports and adapters",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-hexagonal-architecture"]
+    },
+    {
+      "id": "q-kw-13",
+      "text": "ClientHello",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-tls-handshake"]
+    },
+    {
+      "id": "q-kw-14",
+      "text": "microtask queue",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-event-loop"]
+    },
+    {
+      "id": "q-kw-15",
+      "text": "ease factor",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-sm2-algorithm"]
+    },
+    {
+      "id": "q-kw-16",
+      "text": "Leitner box",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-leitner-system"]
     },
     {
       "id": "q-pp-01",
@@ -52,37 +112,79 @@
     },
     {
       "id": "q-pp-03",
-      "text": "answer a query without reading the table itself",
-      "kind": "paraphrase",
-      "relevantArticleIds": ["art-partial-index"]
-    },
-    {
-      "id": "q-pp-04",
-      "text": "writes are slow because updating the index in place thrashes the disk",
-      "kind": "paraphrase",
-      "relevantArticleIds": ["art-lsm-tree"]
-    },
-    {
-      "id": "q-pp-05",
-      "text": "stop serving outdated data from memory after the record changes",
-      "kind": "paraphrase",
-      "relevantArticleIds": ["art-cache-invalidation"]
-    },
-    {
-      "id": "q-pp-06",
       "text": "tell the browser how long it may keep its own copy",
       "kind": "paraphrase",
       "relevantArticleIds": ["art-http-caching"]
     },
     {
-      "id": "q-pp-07",
-      "text": "search inside text and inside a list held in one column",
+      "id": "q-pp-04",
+      "text": "a word that shows up in every document tells you nothing useful",
       "kind": "paraphrase",
-      "relevantArticleIds": ["art-gin-index"]
+      "relevantArticleIds": ["art-tf-idf"]
+    },
+    {
+      "id": "q-pp-05",
+      "text": "longer documents come out on top just for being long",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-bm25"]
+    },
+    {
+      "id": "q-pp-06",
+      "text": "the producer is faster than the consumer and memory keeps growing",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-backpressure"]
+    },
+    {
+      "id": "q-pp-07",
+      "text": "adding one more server should not move every key to a new home",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-consistent-hashing"]
+    },
+    {
+      "id": "q-pp-08",
+      "text": "two people saved the same record and the second one silently overwrote the first",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-optimistic-locking"]
+    },
+    {
+      "id": "q-pp-09",
+      "text": "only one worker in the cluster should run this job at a time",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-advisory-locks"]
+    },
+    {
+      "id": "q-pp-10",
+      "text": "keep a record of what happened rather than only the current value",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-event-sourcing"]
+    },
+    {
+      "id": "q-pp-11",
+      "text": "send the message only if the database transaction actually committed",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-outbox-pattern"]
+    },
+    {
+      "id": "q-pp-12",
+      "text": "undo the earlier steps when a later one fails",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-saga-pattern"]
+    },
+    {
+      "id": "q-pp-13",
+      "text": "the browser will not let my script read the response from another site",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-cors"]
+    },
+    {
+      "id": "q-pp-14",
+      "text": "quizzing yourself beats reading the notes again",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-testing-effect"]
     },
     {
       "id": "q-mx-01",
-      "text": "index types for write heavy workloads",
+      "text": "LSM tree versus B-tree for write heavy workloads",
       "kind": "mixed",
       "relevantArticleIds": ["art-lsm-tree", "art-b-tree-index"]
     },
@@ -94,21 +196,102 @@
     },
     {
       "id": "q-mx-03",
-      "text": "how PostgreSQL walks index pages to find a row",
+      "text": "which key should be evicted when memory is full",
       "kind": "mixed",
-      "relevantArticleIds": ["art-b-tree-index"]
+      "relevantArticleIds": ["art-redis-eviction", "art-cdn-edge-cache"]
     },
     {
       "id": "q-mx-04",
-      "text": "specialised index for data a B-tree handles badly",
+      "text": "writing to the cache and the database at the same time",
       "kind": "mixed",
-      "relevantArticleIds": ["art-gin-index", "art-brin-index"]
+      "relevantArticleIds": [
+        "art-write-through-cache",
+        "art-cache-invalidation"
+      ]
     },
     {
       "id": "q-mx-05",
-      "text": "narrow an index down to only the rows you actually query",
+      "text": "approximate nearest neighbour graph index",
       "kind": "mixed",
-      "relevantArticleIds": ["art-partial-index"]
+      "relevantArticleIds": ["art-hnsw-index", "art-ann-search"]
+    },
+    {
+      "id": "q-mx-06",
+      "text": "retry a payment without charging the customer twice",
+      "kind": "mixed",
+      "relevantArticleIds": ["art-idempotency-keys", "art-exactly-once"]
+    },
+    {
+      "id": "q-mx-07",
+      "text": "snapshot isolation anomalies in PostgreSQL",
+      "kind": "mixed",
+      "relevantArticleIds": ["art-serializable-snapshot", "art-mvcc"]
+    },
+    {
+      "id": "q-mx-08",
+      "text": "how long until I should review this card again",
+      "kind": "mixed",
+      "relevantArticleIds": ["art-sm2-algorithm", "art-spaced-repetition"]
+    },
+    {
+      "id": "q-mx-09",
+      "text": "separate read model from the write model",
+      "kind": "mixed",
+      "relevantArticleIds": ["art-cqrs", "art-event-sourcing"]
+    },
+    {
+      "id": "q-mx-10",
+      "text": "consistency trade-offs during a network partition",
+      "kind": "mixed",
+      "relevantArticleIds": ["art-cap-theorem", "art-two-phase-commit"]
+    },
+    {
+      "id": "q-mx-11",
+      "text": "one slow response holding up the others on the same connection",
+      "kind": "mixed",
+      "relevantArticleIds": ["art-http2-multiplexing"]
+    },
+    {
+      "id": "q-mx-12",
+      "text": "which objects must stay consistent inside one transaction",
+      "kind": "mixed",
+      "relevantArticleIds": ["art-ddd-aggregates"]
+    },
+    {
+      "id": "q-kw-17",
+      "text": "leader election",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-raft-consensus"]
+    },
+    {
+      "id": "q-kw-18",
+      "text": "nonce",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-content-security-policy"]
+    },
+    {
+      "id": "q-kw-19",
+      "text": "repeatable read",
+      "kind": "keyword",
+      "relevantArticleIds": ["art-isolation-levels"]
+    },
+    {
+      "id": "q-pp-15",
+      "text": "what gets lost when a sentence is turned into a list of numbers",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-text-embeddings"]
+    },
+    {
+      "id": "q-pp-16",
+      "text": "how much of yesterday's material is gone by tomorrow",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-forgetting-curve"]
+    },
+    {
+      "id": "q-pp-17",
+      "text": "mixing different kinds of problems in one study session",
+      "kind": "paraphrase",
+      "relevantArticleIds": ["art-interleaved-practice"]
     }
   ]
 }
