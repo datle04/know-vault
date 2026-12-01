@@ -36,7 +36,7 @@ export class GeminiProvider implements AIProvider {
         ...(options?.json
           ? {
               responseMimeType: 'application/json',
-              thinkingConfig: { thinkingBudget: 0 },
+              thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
             }
           : {}),
       },
