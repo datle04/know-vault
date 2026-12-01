@@ -7,12 +7,13 @@ import type {
   EmbeddingResult,
 } from './ai-provider.interface.js';
 
-const INPUT_COST_PER_TOKEN = 0.075 / 1_000_000;
-const OUTPUT_COST_PER_TOKEN = 0.3 / 1_000_000;
+const MODEL = 'gemini-3.5-flash-lite';
+const INPUT_COST_PER_TOKEN = 0.3 / 1_000_000;
+const OUTPUT_COST_PER_TOKEN = 2.5 / 1_000_000;
 
 @Injectable()
 export class GeminiProvider implements AIProvider {
-  readonly name = 'gemini-2.5-flash';
+  readonly name = MODEL;
   private readonly ai: GoogleGenAI;
   private readonly logger = new Logger(GeminiProvider.name);
 
@@ -27,7 +28,7 @@ export class GeminiProvider implements AIProvider {
     const start = Date.now();
 
     const response = await this.ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: MODEL,
       contents: prompt,
       config: {
         temperature: options?.temperature ?? 0.7,
@@ -65,7 +66,7 @@ export class GeminiProvider implements AIProvider {
     options?: GenerationOptions,
   ): Promise<T> {
     const response = await this.ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: MODEL,
       contents: prompt,
       config: {
         temperature: options?.temperature ?? 0.2,
