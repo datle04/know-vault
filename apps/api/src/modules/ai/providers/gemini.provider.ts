@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import type {
   AIProvider,
   GenerationOptions,
@@ -72,7 +72,7 @@ export class GeminiProvider implements AIProvider {
         temperature: options?.temperature ?? 0.2,
         maxOutputTokens: options?.maxTokens ?? 4096,
         responseMimeType: 'application/json',
-        thinkingConfig: { thinkingBudget: 0 },
+        thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
       },
     });
 
