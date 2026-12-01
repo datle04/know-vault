@@ -72,6 +72,7 @@ export class GeminiProvider implements AIProvider {
         temperature: options?.temperature ?? 0.2,
         maxOutputTokens: options?.maxTokens ?? 4096,
         responseMimeType: 'application/json',
+        thinkingConfig: { thinkingBudget: 0 },
       },
     });
 
