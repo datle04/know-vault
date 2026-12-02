@@ -153,12 +153,13 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 
 ### Skill: Database Design & Optimization (PostgreSQL)
 
-**Status:** 🟡 Partially evidenced (Phase 1 — schema + migrations; optimization in Phase 9)
+**Status:** 🟡 Partially evidenced (Phase 1 — schema + migrations; Phase 6 PR 2 — first measured index win; optimization in Phase 9)
 
 **Evidence locations:**
 
 - `apps/api/prisma/schema.prisma` — Complete schema with indexes
 - `apps/api/prisma/migrations/` — Migration history showing schema evolution
+- `apps/api/prisma/migrations/20261202000000_article_fts_gin_index/migration.sql` — GIN expression index whose expression matches the `FtsRetriever` predicate exactly, which is the condition for the planner to use it at all. Measured p50 43.4 ms → 1.7 ms at 48 articles; p95 52.3 ms → 42.4 ms, so the tail is explicitly not fixed. Hand-written because Prisma cannot model an expression index, and `migrate dev` will try to drop it
 - `apps/api/src/infrastructure/persistence/prisma-article.repository.ts` — Repository pattern (Exploration 4-B); CQRS-lite: commands via repo, list/FTS reads via direct Prisma
 - `docs/performance/database-benchmarks.md` ⏳ — Before/after query optimization
 - `prisma-concept.repository.ts` — co-occurrence self-join with parameterized $queryRaw, read-time derived edges (ADR-0009)
@@ -195,7 +196,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 
 ### Skill: RAG (Retrieval-Augmented Generation)
 
-**Status:** 🟡 Partially evidenced (Phase 6 PR 1 — retrieval measured end to end; hybrid retrieval and rerank still ⏳ Phase 6 PR 2-3)
+**Status:** 🟡 Partially evidenced (Phase 6 PR 1-2 — lexical retrieval measured and then improved on the measurement; vector, hybrid and rerank still ⏳ Phase 6 PR 3-4)
 
 **Evidence locations:**
 
@@ -209,6 +210,8 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/test/benchmark/corpus.json` — 48 articles in 8 clusters of 6 deliberately confusable neighbours, so top-k is discriminative rather than merely topical
 - `apps/api/test/benchmark/queries.json` — 48 hand-judged queries (19 keyword, 17 paraphrase, 12 mixed), every article judged relevant by at least one
 - `docs/explorations/data/01-search-fts.json` — the Approach A numbers
+- `docs/explorations/data/01-search-fts-plus.json` — Approach A+ as three variants measured in one run, so the index and the query-mode change are attributable separately
+- `apps/api/src/common/retrieval/fts.retriever.ts` — `mode: 'all' | 'any'`; the `any` branch flips the implicit AND on `websearch_to_tsquery`'s parsed output rather than building a tsquery from the raw input, which keeps it escaped and parameterised
 - `apps/api/src/modules/search/` ⏳ — hybrid search
 
 **What to look for:**
@@ -216,14 +219,17 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - The metrics are implemented, not imported, and the edge cases that make a metric lie are the ones that throw
 - Ids derive from the slug (`art-<slug>`) and not `cuid()`, because relevance judgements point at them and have to survive a reseed
 - `searchFTS` reapplies the retriever's ranking after `findMany`, which does not preserve `ts_rank` order — covered by a test written for exactly that, since the set would be right and only the ranking wrong
-- The first measurement is read honestly: keyword MRR 1.000 against paraphrase 0.000, with 16 of 17 paraphrase queries returning zero rows, is diagnosed as `plainto_tsquery` conjoining every term with AND — a query-parser failure, not a semantic one. `websearch_to_tsquery` must be measured as Approach A+ before vector search is credited with the difference
+- The first measurement is read honestly: keyword MRR 1.000 against paraphrase 0.000, with 16 of 17 paraphrase queries returning zero rows, is diagnosed as `plainto_tsquery` conjoining every term with AND — a query-parser failure, not a semantic one, so it had to be fixed before vector search could be credited with the difference
+- The planned fix was wrong and the commit history says so. `websearch_to_tsquery` produces output byte-identical to `plainto_tsquery` for plain prose (verified against PostgreSQL 16), so swapping to it would have measured nothing. OR semantics took paraphrase R@10 from 0.000 to 0.882 and empty results from 20/48 to 0/48 with no embeddings involved
+- `emptyResults` was added to the report because Approach A's actual failure — 20 of 48 queries returning nothing at all — is invisible in MRR, which averages those zeros into a respectable-looking 0.552
+- The index is reported as a trade-off, not a win: it is near-worthless in `any` mode (p50 36.5 ms against 1.7 ms) because almost every row matches one lexeme, so production is deliberately left on `all` until the Exploration 1 ADR decides
 - Semantic chunking strategy (not naive character splits)
 - Reciprocal Rank Fusion for result merging ⏳
 - Context injection into LLM prompts with citations ⏳
 
 **Multi-perspective evidence:**
 
-- `docs/explorations/01-search.md` ⏳ — Three search approaches compared with benchmarks; Approach A measured, A+ / B / C pending
+- `docs/explorations/01-search.md` ⏳ — Three search approaches compared with benchmarks; A and A+ measured, B / C pending
 
 ---
 
@@ -245,8 +251,8 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 
 - pgvector extension enabled correctly
 - Use of `<=>` operator for cosine distance
-- IVFFlat or HNSW index configuration
-- Embedding dimension matched to model (768 for Gemini text-embedding-004)
+- No vector index exists yet — neither `Concept.embedding` nor `ArticleChunk.embedding` has one, so every similarity query is a brute-force scan. HNSW lands with Approach B in Phase 6 PR 3; until then this skill's index dimension is unevidenced
+- Embedding dimension matched to model (768 for `gemini-embedding-001`)
 - Query patterns: WHERE userId AND ORDER BY embedding distance
 - Cache hit ratio tracking for embeddings
 - `findNearestToVector` builds its optional article filter with `Prisma.sql` / `Prisma.empty`, not string concatenation, so a conditional clause in a raw query stays fully parameterised
@@ -940,5 +946,7 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-11-30    | Phase 5 PR 5 — notes UI completed (composer for standalone notes, inline edit, two-step delete, filtered links from concepts and articles). Paid four recorded frontend debts; the `errorCodeOf` retrofit surfaced a live bug — `login/page.tsx` used the key `erros.invalidCredentials`, so a failed sign-in rendered a broken string. `ArticleContent` renamed to `MarkdownContent`. No ADR: every decision followed the API settled in PR 2 and PR 4. |
 
 | 2026-12-02 | Phase 6 PR 1 — Exploration 1 harness. Testcontainers ⏳ → ✅ (one pgvector container per run via Vitest `globalSetup`). FTS query extracted behind a `Retriever` seam so the benchmark measures shipped code; RAG ⏳ → 🟡 with hand-written metrics, a 48-article clustered corpus and 48 judged queries. Approach A measured: keyword MRR 1.000, paraphrase 0.000 (16 of 17 return zero rows), diagnosed as `plainto_tsquery`'s AND conjunction, so `websearch_to_tsquery` must be measured before Approach B. Generation model moved to `gemini-3.5-flash-lite` after the 2.5 free tier fell to 20 req/day and the 2.5 models were retired; ADR-0017 (17 ADRs). Multi-Provider AI ✅ → 🟡, deliberately: `openai.provider.ts` has zero references, and no test calls a provider against the live API — which is why `thinkingBudget: 0` broke answer grading on a green suite. |
+
+| 2026-12-02 | Phase 6 PR 2 — Exploration 1 Approach A+. GIN expression index: AND-mode p50 43.4 ms → 1.7 ms, p95 barely moved. `mode: 'any'` flips the implicit AND: MRR 0.552 → 0.837, R@10 0.521 → 0.958, empty results 20/48 → 0/48, paraphrase R@10 0.000 → 0.882. Recorded that the planned `websearch_to_tsquery` fix was wrong (identical output to `plainto_tsquery`). Vector Search what-to-look-for corrected: no HNSW index exists yet, and the embedding model is `gemini-embedding-001`, not `text-embedding-004`. |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]
