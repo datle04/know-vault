@@ -22,6 +22,7 @@ import {
 import type { BenchmarkQuery } from './types.js';
 import { VectorRetriever } from '../../src/common/retrieval/vector.retriever.js';
 import type { ChunkEmbeddings } from './types.js';
+import { HybridRetriever } from '../../src/common/retrieval/hybrid.retriever.js';
 
 const K_VALUES = [1, 5, 10] as const;
 const LIMIT = Math.max(...K_VALUES);
@@ -259,6 +260,42 @@ describe('search benchmark', () => {
     );
 
     // Vector search scores every article, so an empty result means a bug.
+    for (const v of variants) expect(v.emptyResults).toBe(0);
+  }, 180_000);
+
+  it('measures Approach C (hybrid, reciprocal rank fusion)', async () => {
+    const lexical = new FtsRetriever(prisma, 'any');
+    const semantic = new VectorRetriever(prisma, 'exact');
+
+    const variants = [
+      await measure(new HybridRetriever(lexical, semantic), true),
+      await measure(new HybridRetriever(lexical, semantic, 10), true),
+      await measure(new HybridRetriever(lexical, semantic, 10, [1, 2]), true),
+      await measure(new HybridRetriever(lexical, semantic, 10, [1, 4]), true),
+    ];
+
+    await mkdir(REPORT_DIR, { recursive: true });
+    await writeFile(
+      new URL('01-search-hybrid.json', REPORT_DIR),
+      `${JSON.stringify({ measuredAt: new Date().toISOString(), variants }, null, 2)}\n`,
+      'utf8',
+    );
+
+    console.table(
+      Object.fromEntries(
+        variants.map((v) => [
+          v.retriever,
+          {
+            mrr: v.mrr.toFixed(3),
+            'recall@10': v.recall[10]?.toFixed(3),
+            empty: v.emptyResults,
+            'p95 ms': v.latencyMs.p95?.toFixed(1),
+          },
+        ]),
+      ),
+    );
+
+    // Fusion of two non-empty rankers cannot return nothing.
     for (const v of variants) expect(v.emptyResults).toBe(0);
   }, 180_000);
 });
