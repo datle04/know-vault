@@ -18,6 +18,8 @@ export type ChunkEmbeddings = {
   model: string;
   dimensions: number;
   vectors: Record<string, number[]>;
+  /** Keyed by query id. Committed so the benchmark measures SQL, not the API. */
+  queryVectors: Record<string, number[]>;
 };
 
 export type QueryKind = 'keyword' | 'paraphrase' | 'mixed';

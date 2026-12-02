@@ -6,3 +6,5 @@ coverage/
 pnpm-lock.yaml
 *.generated.ts
 apps/api/prisma/migrations/
+# 160 vectors of 768 floats: prettier would expand it to ~123k lines.
+apps/api/test/benchmark/embeddings.json
