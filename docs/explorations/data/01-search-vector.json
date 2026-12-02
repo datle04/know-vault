@@ -1,0 +1,1973 @@
+{
+  "measuredAt": "2026-12-02T09:28:30.477Z",
+  "plans": {
+    "exact": "Limit  (cost=24.71..24.74 rows=10 width=26) (actual time=0.440..0.443 rows=10 loops=1)\n  InitPlan 1 (returns $0)\n    ->  Result  (cost=0.00..0.01 rows=1 width=32) (actual time=0.000..0.001 rows=1 loops=1)\n  ->  Sort  (cost=24.70..24.82 rows=48 width=26) (actual time=0.439..0.441 rows=10 loops=1)\n        Sort Key: (('1'::double precision - min((c.embedding <=> $0)))) DESC\n        Sort Method: top-N heapsort  Memory: 26kB\n        ->  HashAggregate  (cost=23.06..23.66 rows=48 width=26) (actual time=0.427..0.431 rows=48 loops=1)\n              Group Key: a.id\n              Batches: 1  Memory Usage: 24kB\n              ->  Hash Join  (cost=3.20..19.40 rows=488 width=50) (actual time=0.022..0.057 rows=112 loops=1)\n                    Hash Cond: (c.\"articleId\" = a.id)\n                    ->  Seq Scan on \"ArticleChunk\" c  (cost=0.00..14.90 rows=488 width=64) (actual time=0.006..0.020 rows=112 loops=1)\n                          Filter: (embedding IS NOT NULL)\n                    ->  Hash  (cost=2.60..2.60 rows=48 width=18) (actual time=0.014..0.014 rows=48 loops=1)\n                          Buckets: 1024  Batches: 1  Memory Usage: 11kB\n                          ->  Seq Scan on \"Article\" a  (cost=0.00..2.60 rows=48 width=18) (actual time=0.003..0.008 rows=48 loops=1)\n                                Filter: (\"userId\" = 'bench-user'::text)\nPlanning Time: 0.257 ms\nExecution Time: 0.464 ms",
+    "ann": "Limit  (cost=39.00..39.03 rows=10 width=40) (actual time=0.350..0.352 rows=10 loops=1)\n  ->  Sort  (cost=39.00..39.13 rows=50 width=40) (actual time=0.349..0.350 rows=10 loops=1)\n        Sort Key: (('1'::double precision - min(((c.embedding <=> $0))))) DESC\n        Sort Method: top-N heapsort  Memory: 26kB\n        ->  HashAggregate  (cost=37.30..37.92 rows=50 width=40) (actual time=0.342..0.345 rows=26 loops=1)\n              Group Key: c.\"articleId\"\n              Batches: 1  Memory Usage: 24kB\n              ->  Limit  (cost=36.92..37.05 rows=50 width=40) (actual time=0.328..0.333 rows=50 loops=1)\n                    InitPlan 1 (returns $0)\n                      ->  Result  (cost=0.00..0.01 rows=1 width=32) (actual time=0.001..0.001 rows=1 loops=1)\n                    ->  Sort  (cost=36.91..38.14 rows=490 width=40) (actual time=0.328..0.330 rows=50 loops=1)\n                          Sort Key: ((c.embedding <=> $0))\n                          Sort Method: top-N heapsort  Memory: 31kB\n                          ->  Hash Join  (cost=3.20..20.63 rows=490 width=40) (actual time=0.033..0.305 rows=112 loops=1)\n                                Hash Cond: (c.\"articleId\" = a.id)\n                                ->  Seq Scan on \"ArticleChunk\" c  (cost=0.00..14.90 rows=490 width=64) (actual time=0.004..0.014 rows=112 loops=1)\n                                ->  Hash  (cost=2.60..2.60 rows=48 width=18) (actual time=0.014..0.014 rows=48 loops=1)\n                                      Buckets: 1024  Batches: 1  Memory Usage: 11kB\n                                      ->  Seq Scan on \"Article\" a  (cost=0.00..2.60 rows=48 width=18) (actual time=0.003..0.008 rows=48 loops=1)\n                                            Filter: (\"userId\" = 'bench-user'::text)\nPlanning Time: 0.201 ms\nExecution Time: 0.373 ms"
+  },
+  "variants": [
+    {
+      "retriever": "vector",
+      "queryCount": 48,
+      "mrr": 0.9270833333333334,
+      "recall": {
+        "1": 0.7916666666666666,
+        "5": 0.9791666666666666,
+        "10": 0.9791666666666666
+      },
+      "ndcg": {
+        "1": 0.8958333333333334,
+        "5": 0.9364136882144453,
+        "10": 0.9364136882144453
+      },
+      "emptyResults": 0,
+      "latencyMs": {
+        "p50": 1.0418999999992593,
+        "p95": 1.4903000000003885
+      },
+      "perQuery": [
+        {
+          "queryId": "q-kw-01",
+          "kind": "keyword",
+          "latencyMs": 3.2106999999996333,
+          "result": {
+            "ranked": [
+              "art-brin-index",
+              "art-b-tree-index",
+              "art-rank-fusion",
+              "art-bm25",
+              "art-isolation-levels",
+              "art-hnsw-index",
+              "art-hash-index",
+              "art-partial-index",
+              "art-lsm-tree",
+              "art-ann-search"
+            ],
+            "relevant": ["art-brin-index"]
+          }
+        },
+        {
+          "queryId": "q-kw-02",
+          "kind": "keyword",
+          "latencyMs": 1.4903000000003885,
+          "result": {
+            "ranked": [
+              "art-two-phase-commit",
+              "art-idempotency-keys",
+              "art-raft-consensus",
+              "art-outbox-pattern",
+              "art-serializable-snapshot",
+              "art-optimistic-locking",
+              "art-rank-fusion",
+              "art-exactly-once",
+              "art-mvcc",
+              "art-cache-invalidation"
+            ],
+            "relevant": ["art-gin-index"]
+          }
+        },
+        {
+          "queryId": "q-kw-03",
+          "kind": "keyword",
+          "latencyMs": 1.457300000000032,
+          "result": {
+            "ranked": [
+              "art-partial-index",
+              "art-b-tree-index",
+              "art-brin-index",
+              "art-hash-index",
+              "art-gin-index",
+              "art-mvcc",
+              "art-serializable-snapshot",
+              "art-lsm-tree",
+              "art-isolation-levels",
+              "art-ann-search"
+            ],
+            "relevant": ["art-partial-index", "art-b-tree-index"]
+          }
+        },
+        {
+          "queryId": "q-kw-04",
+          "kind": "keyword",
+          "latencyMs": 1.3090000000001965,
+          "result": {
+            "ranked": [
+              "art-http-caching",
+              "art-cdn-edge-cache",
+              "art-cache-stampede",
+              "art-cache-invalidation",
+              "art-cors",
+              "art-redis-eviction",
+              "art-http2-multiplexing",
+              "art-optimistic-locking",
+              "art-write-through-cache",
+              "art-cap-theorem"
+            ],
+            "relevant": ["art-http-caching"]
+          }
+        },
+        {
+          "queryId": "q-kw-05",
+          "kind": "keyword",
+          "latencyMs": 1.2384000000001834,
+          "result": {
+            "ranked": [
+              "art-cache-stampede",
+              "art-cors",
+              "art-rank-fusion",
+              "art-cdn-edge-cache",
+              "art-bm25",
+              "art-event-sourcing",
+              "art-http-caching",
+              "art-tf-idf",
+              "art-gin-index",
+              "art-advisory-locks"
+            ],
+            "relevant": ["art-cache-stampede"]
+          }
+        },
+        {
+          "queryId": "q-kw-06",
+          "kind": "keyword",
+          "latencyMs": 1.2102999999997337,
+          "result": {
+            "ranked": [
+              "art-redis-eviction",
+              "art-cdn-edge-cache",
+              "art-cache-invalidation",
+              "art-cache-stampede",
+              "art-hash-index",
+              "art-http-caching",
+              "art-advisory-locks",
+              "art-consistent-hashing",
+              "art-lsm-tree",
+              "art-idempotency-keys"
+            ],
+            "relevant": ["art-redis-eviction"]
+          }
+        },
+        {
+          "queryId": "q-kw-07",
+          "kind": "keyword",
+          "latencyMs": 1.0418999999992593,
+          "result": {
+            "ranked": [
+              "art-cdn-edge-cache",
+              "art-redis-eviction",
+              "art-tf-idf",
+              "art-cache-stampede",
+              "art-leitner-system",
+              "art-cache-invalidation",
+              "art-sm2-algorithm",
+              "art-consistent-hashing",
+              "art-write-through-cache",
+              "art-http-caching"
+            ],
+            "relevant": ["art-cdn-edge-cache"]
+          }
+        },
+        {
+          "queryId": "q-kw-08",
+          "kind": "keyword",
+          "latencyMs": 1.2286000000003696,
+          "result": {
+            "ranked": [
+              "art-rank-fusion",
+              "art-tf-idf",
+              "art-bm25",
+              "art-ann-search",
+              "art-hnsw-index",
+              "art-gin-index",
+              "art-sm2-algorithm",
+              "art-text-embeddings",
+              "art-serializable-snapshot",
+              "art-cqrs"
+            ],
+            "relevant": ["art-rank-fusion"]
+          }
+        },
+        {
+          "queryId": "q-kw-09",
+          "kind": "keyword",
+          "latencyMs": 1.0430999999998676,
+          "result": {
+            "ranked": [
+              "art-serializable-snapshot",
+              "art-advisory-locks",
+              "art-cache-stampede",
+              "art-deadlocks",
+              "art-saga-pattern",
+              "art-mvcc",
+              "art-isolation-levels",
+              "art-optimistic-locking",
+              "art-cache-invalidation",
+              "art-idempotency-keys"
+            ],
+            "relevant": ["art-serializable-snapshot"]
+          }
+        },
+        {
+          "queryId": "q-kw-10",
+          "kind": "keyword",
+          "latencyMs": 1.0126000000000204,
+          "result": {
+            "ranked": [
+              "art-advisory-locks",
+              "art-b-tree-index",
+              "art-serializable-snapshot",
+              "art-mvcc",
+              "art-two-phase-commit",
+              "art-optimistic-locking",
+              "art-cache-stampede",
+              "art-deadlocks",
+              "art-isolation-levels",
+              "art-gin-index"
+            ],
+            "relevant": ["art-advisory-locks"]
+          }
+        },
+        {
+          "queryId": "q-kw-11",
+          "kind": "keyword",
+          "latencyMs": 1.0034999999998035,
+          "result": {
+            "ranked": [
+              "art-deadlocks",
+              "art-raft-consensus",
+              "art-cap-theorem",
+              "art-two-phase-commit",
+              "art-tf-idf",
+              "art-rank-fusion",
+              "art-sm2-algorithm",
+              "art-serializable-snapshot",
+              "art-cdn-edge-cache",
+              "art-optimistic-locking"
+            ],
+            "relevant": ["art-deadlocks"]
+          }
+        },
+        {
+          "queryId": "q-kw-12",
+          "kind": "keyword",
+          "latencyMs": 1.1199999999998909,
+          "result": {
+            "ranked": [
+              "art-hexagonal-architecture",
+              "art-http2-multiplexing",
+              "art-raft-consensus",
+              "art-event-sourcing",
+              "art-ann-search",
+              "art-cqrs",
+              "art-cdn-edge-cache",
+              "art-deadlocks",
+              "art-backpressure",
+              "art-lsm-tree"
+            ],
+            "relevant": ["art-hexagonal-architecture"]
+          }
+        },
+        {
+          "queryId": "q-kw-13",
+          "kind": "keyword",
+          "latencyMs": 1.1543000000001484,
+          "result": {
+            "ranked": [
+              "art-tls-handshake",
+              "art-http2-multiplexing",
+              "art-cors",
+              "art-raft-consensus",
+              "art-consistent-hashing",
+              "art-content-security-policy",
+              "art-http-caching",
+              "art-event-loop",
+              "art-idempotency-keys",
+              "art-cdn-edge-cache"
+            ],
+            "relevant": ["art-tls-handshake"]
+          }
+        },
+        {
+          "queryId": "q-kw-14",
+          "kind": "keyword",
+          "latencyMs": 1.2238999999999578,
+          "result": {
+            "ranked": [
+              "art-event-loop",
+              "art-cache-stampede",
+              "art-http2-multiplexing",
+              "art-deadlocks",
+              "art-outbox-pattern",
+              "art-idempotency-keys",
+              "art-cdn-edge-cache",
+              "art-cache-invalidation",
+              "art-saga-pattern",
+              "art-lsm-tree"
+            ],
+            "relevant": ["art-event-loop"]
+          }
+        },
+        {
+          "queryId": "q-kw-15",
+          "kind": "keyword",
+          "latencyMs": 0.9948999999996886,
+          "result": {
+            "ranked": [
+              "art-sm2-algorithm",
+              "art-rank-fusion",
+              "art-leitner-system",
+              "art-tf-idf",
+              "art-interleaved-practice",
+              "art-bm25",
+              "art-forgetting-curve",
+              "art-testing-effect",
+              "art-event-sourcing",
+              "art-spaced-repetition"
+            ],
+            "relevant": ["art-sm2-algorithm"]
+          }
+        },
+        {
+          "queryId": "q-kw-16",
+          "kind": "keyword",
+          "latencyMs": 0.9953999999997905,
+          "result": {
+            "ranked": [
+              "art-leitner-system",
+              "art-sm2-algorithm",
+              "art-spaced-repetition",
+              "art-interleaved-practice",
+              "art-forgetting-curve",
+              "art-testing-effect",
+              "art-outbox-pattern",
+              "art-ann-search",
+              "art-rank-fusion",
+              "art-gin-index"
+            ],
+            "relevant": ["art-leitner-system"]
+          }
+        },
+        {
+          "queryId": "q-pp-01",
+          "kind": "paraphrase",
+          "latencyMs": 1.0140000000001237,
+          "result": {
+            "ranked": [
+              "art-brin-index",
+              "art-partial-index",
+              "art-b-tree-index",
+              "art-hash-index",
+              "art-gin-index",
+              "art-mvcc",
+              "art-lsm-tree",
+              "art-ann-search",
+              "art-event-sourcing",
+              "art-outbox-pattern"
+            ],
+            "relevant": ["art-brin-index"]
+          }
+        },
+        {
+          "queryId": "q-pp-02",
+          "kind": "paraphrase",
+          "latencyMs": 1.5592999999998938,
+          "result": {
+            "ranked": [
+              "art-brin-index",
+              "art-partial-index",
+              "art-hash-index",
+              "art-isolation-levels",
+              "art-b-tree-index",
+              "art-gin-index",
+              "art-rank-fusion",
+              "art-mvcc",
+              "art-hnsw-index",
+              "art-ann-search"
+            ],
+            "relevant": ["art-hash-index"]
+          }
+        },
+        {
+          "queryId": "q-pp-03",
+          "kind": "paraphrase",
+          "latencyMs": 1.1487999999999374,
+          "result": {
+            "ranked": [
+              "art-http-caching",
+              "art-cache-invalidation",
+              "art-cache-stampede",
+              "art-cdn-edge-cache",
+              "art-spaced-repetition",
+              "art-write-through-cache",
+              "art-cors",
+              "art-redis-eviction",
+              "art-forgetting-curve",
+              "art-leitner-system"
+            ],
+            "relevant": ["art-http-caching"]
+          }
+        },
+        {
+          "queryId": "q-pp-04",
+          "kind": "paraphrase",
+          "latencyMs": 1.0491999999994732,
+          "result": {
+            "ranked": [
+              "art-tf-idf",
+              "art-bm25",
+              "art-text-embeddings",
+              "art-rank-fusion",
+              "art-leitner-system",
+              "art-spaced-repetition",
+              "art-interleaved-practice",
+              "art-gin-index",
+              "art-hash-index",
+              "art-forgetting-curve"
+            ],
+            "relevant": ["art-tf-idf"]
+          }
+        },
+        {
+          "queryId": "q-pp-05",
+          "kind": "paraphrase",
+          "latencyMs": 1.1502999999993335,
+          "result": {
+            "ranked": [
+              "art-bm25",
+              "art-tf-idf",
+              "art-rank-fusion",
+              "art-text-embeddings",
+              "art-cdn-edge-cache",
+              "art-leitner-system",
+              "art-interleaved-practice",
+              "art-lsm-tree",
+              "art-hnsw-index",
+              "art-sm2-algorithm"
+            ],
+            "relevant": ["art-bm25"]
+          }
+        },
+        {
+          "queryId": "q-pp-06",
+          "kind": "paraphrase",
+          "latencyMs": 1.016700000000128,
+          "result": {
+            "ranked": [
+              "art-backpressure",
+              "art-outbox-pattern",
+              "art-mvcc",
+              "art-cache-stampede",
+              "art-leitner-system",
+              "art-deadlocks",
+              "art-event-sourcing",
+              "art-redis-eviction",
+              "art-serializable-snapshot",
+              "art-exactly-once"
+            ],
+            "relevant": ["art-backpressure"]
+          }
+        },
+        {
+          "queryId": "q-pp-07",
+          "kind": "paraphrase",
+          "latencyMs": 1.0698999999995067,
+          "result": {
+            "ranked": [
+              "art-consistent-hashing",
+              "art-idempotency-keys",
+              "art-hash-index",
+              "art-raft-consensus",
+              "art-cap-theorem",
+              "art-tls-handshake",
+              "art-exactly-once",
+              "art-http-caching",
+              "art-cache-stampede",
+              "art-lsm-tree"
+            ],
+            "relevant": ["art-consistent-hashing"]
+          }
+        },
+        {
+          "queryId": "q-pp-08",
+          "kind": "paraphrase",
+          "latencyMs": 1.0457000000005792,
+          "result": {
+            "ranked": [
+              "art-optimistic-locking",
+              "art-mvcc",
+              "art-serializable-snapshot",
+              "art-event-sourcing",
+              "art-isolation-levels",
+              "art-saga-pattern",
+              "art-write-through-cache",
+              "art-cache-invalidation",
+              "art-idempotency-keys",
+              "art-exactly-once"
+            ],
+            "relevant": ["art-optimistic-locking"]
+          }
+        },
+        {
+          "queryId": "q-pp-09",
+          "kind": "paraphrase",
+          "latencyMs": 1.044499999999971,
+          "result": {
+            "ranked": [
+              "art-advisory-locks",
+              "art-cache-stampede",
+              "art-optimistic-locking",
+              "art-idempotency-keys",
+              "art-serializable-snapshot",
+              "art-saga-pattern",
+              "art-exactly-once",
+              "art-raft-consensus",
+              "art-consistent-hashing",
+              "art-two-phase-commit"
+            ],
+            "relevant": ["art-advisory-locks"]
+          }
+        },
+        {
+          "queryId": "q-pp-10",
+          "kind": "paraphrase",
+          "latencyMs": 0.9819999999999709,
+          "result": {
+            "ranked": [
+              "art-event-sourcing",
+              "art-mvcc",
+              "art-optimistic-locking",
+              "art-lsm-tree",
+              "art-brin-index",
+              "art-isolation-levels",
+              "art-serializable-snapshot",
+              "art-raft-consensus",
+              "art-saga-pattern",
+              "art-outbox-pattern"
+            ],
+            "relevant": ["art-event-sourcing"]
+          }
+        },
+        {
+          "queryId": "q-pp-11",
+          "kind": "paraphrase",
+          "latencyMs": 0.9692999999997483,
+          "result": {
+            "ranked": [
+              "art-outbox-pattern",
+              "art-exactly-once",
+              "art-saga-pattern",
+              "art-two-phase-commit",
+              "art-event-sourcing",
+              "art-optimistic-locking",
+              "art-serializable-snapshot",
+              "art-idempotency-keys",
+              "art-ddd-aggregates",
+              "art-cqrs"
+            ],
+            "relevant": ["art-outbox-pattern"]
+          }
+        },
+        {
+          "queryId": "q-pp-12",
+          "kind": "paraphrase",
+          "latencyMs": 1.0097999999998137,
+          "result": {
+            "ranked": [
+              "art-saga-pattern",
+              "art-two-phase-commit",
+              "art-optimistic-locking",
+              "art-event-sourcing",
+              "art-idempotency-keys",
+              "art-exactly-once",
+              "art-serializable-snapshot",
+              "art-outbox-pattern",
+              "art-mvcc",
+              "art-sm2-algorithm"
+            ],
+            "relevant": ["art-saga-pattern"]
+          }
+        },
+        {
+          "queryId": "q-pp-13",
+          "kind": "paraphrase",
+          "latencyMs": 0.9911000000001877,
+          "result": {
+            "ranked": [
+              "art-cors",
+              "art-content-security-policy",
+              "art-event-loop",
+              "art-http2-multiplexing",
+              "art-http-caching",
+              "art-exactly-once",
+              "art-cap-theorem",
+              "art-tls-handshake",
+              "art-event-sourcing",
+              "art-cqrs"
+            ],
+            "relevant": ["art-cors"]
+          }
+        },
+        {
+          "queryId": "q-pp-14",
+          "kind": "paraphrase",
+          "latencyMs": 1.014299999999821,
+          "result": {
+            "ranked": [
+              "art-testing-effect",
+              "art-spaced-repetition",
+              "art-leitner-system",
+              "art-interleaved-practice",
+              "art-forgetting-curve",
+              "art-sm2-algorithm",
+              "art-bm25",
+              "art-isolation-levels",
+              "art-outbox-pattern",
+              "art-ann-search"
+            ],
+            "relevant": ["art-testing-effect"]
+          }
+        },
+        {
+          "queryId": "q-mx-01",
+          "kind": "mixed",
+          "latencyMs": 0.8801000000003114,
+          "result": {
+            "ranked": [
+              "art-lsm-tree",
+              "art-hash-index",
+              "art-write-through-cache",
+              "art-b-tree-index",
+              "art-brin-index",
+              "art-partial-index",
+              "art-mvcc",
+              "art-serializable-snapshot",
+              "art-cache-invalidation",
+              "art-hnsw-index"
+            ],
+            "relevant": ["art-lsm-tree", "art-b-tree-index"]
+          }
+        },
+        {
+          "queryId": "q-mx-02",
+          "kind": "mixed",
+          "latencyMs": 0.9485999999997148,
+          "result": {
+            "ranked": [
+              "art-http-caching",
+              "art-cache-invalidation",
+              "art-cache-stampede",
+              "art-cdn-edge-cache",
+              "art-write-through-cache",
+              "art-optimistic-locking",
+              "art-redis-eviction",
+              "art-event-sourcing",
+              "art-cap-theorem",
+              "art-consistent-hashing"
+            ],
+            "relevant": ["art-cache-invalidation", "art-http-caching"]
+          }
+        },
+        {
+          "queryId": "q-mx-03",
+          "kind": "mixed",
+          "latencyMs": 0.975999999999658,
+          "result": {
+            "ranked": [
+              "art-redis-eviction",
+              "art-cdn-edge-cache",
+              "art-cache-stampede",
+              "art-cache-invalidation",
+              "art-write-through-cache",
+              "art-lsm-tree",
+              "art-consistent-hashing",
+              "art-leitner-system",
+              "art-hash-index",
+              "art-hnsw-index"
+            ],
+            "relevant": ["art-redis-eviction", "art-cdn-edge-cache"]
+          }
+        },
+        {
+          "queryId": "q-mx-04",
+          "kind": "mixed",
+          "latencyMs": 1.0020999999997002,
+          "result": {
+            "ranked": [
+              "art-cache-invalidation",
+              "art-write-through-cache",
+              "art-cache-stampede",
+              "art-outbox-pattern",
+              "art-cqrs",
+              "art-http-caching",
+              "art-optimistic-locking",
+              "art-event-sourcing",
+              "art-mvcc",
+              "art-idempotency-keys"
+            ],
+            "relevant": ["art-write-through-cache", "art-cache-invalidation"]
+          }
+        },
+        {
+          "queryId": "q-mx-05",
+          "kind": "mixed",
+          "latencyMs": 1.1321999999991021,
+          "result": {
+            "ranked": [
+              "art-ann-search",
+              "art-hnsw-index",
+              "art-hash-index",
+              "art-brin-index",
+              "art-gin-index",
+              "art-b-tree-index",
+              "art-partial-index",
+              "art-text-embeddings",
+              "art-tf-idf",
+              "art-serializable-snapshot"
+            ],
+            "relevant": ["art-hnsw-index", "art-ann-search"]
+          }
+        },
+        {
+          "queryId": "q-mx-06",
+          "kind": "mixed",
+          "latencyMs": 1.0411000000003696,
+          "result": {
+            "ranked": [
+              "art-idempotency-keys",
+              "art-event-sourcing",
+              "art-optimistic-locking",
+              "art-exactly-once",
+              "art-saga-pattern",
+              "art-two-phase-commit",
+              "art-outbox-pattern",
+              "art-cache-stampede",
+              "art-advisory-locks",
+              "art-sm2-algorithm"
+            ],
+            "relevant": ["art-idempotency-keys", "art-exactly-once"]
+          }
+        },
+        {
+          "queryId": "q-mx-07",
+          "kind": "mixed",
+          "latencyMs": 1.0994999999993524,
+          "result": {
+            "ranked": [
+              "art-serializable-snapshot",
+              "art-mvcc",
+              "art-isolation-levels",
+              "art-saga-pattern",
+              "art-advisory-locks",
+              "art-b-tree-index",
+              "art-outbox-pattern",
+              "art-two-phase-commit",
+              "art-optimistic-locking",
+              "art-cache-invalidation"
+            ],
+            "relevant": ["art-serializable-snapshot", "art-mvcc"]
+          }
+        },
+        {
+          "queryId": "q-mx-08",
+          "kind": "mixed",
+          "latencyMs": 1.143000000000029,
+          "result": {
+            "ranked": [
+              "art-leitner-system",
+              "art-spaced-repetition",
+              "art-sm2-algorithm",
+              "art-forgetting-curve",
+              "art-testing-effect",
+              "art-interleaved-practice",
+              "art-cdn-edge-cache",
+              "art-bm25",
+              "art-brin-index",
+              "art-serializable-snapshot"
+            ],
+            "relevant": ["art-sm2-algorithm", "art-spaced-repetition"]
+          }
+        },
+        {
+          "queryId": "q-mx-09",
+          "kind": "mixed",
+          "latencyMs": 1.0797999999995227,
+          "result": {
+            "ranked": [
+              "art-cqrs",
+              "art-event-sourcing",
+              "art-cache-invalidation",
+              "art-isolation-levels",
+              "art-mvcc",
+              "art-outbox-pattern",
+              "art-serializable-snapshot",
+              "art-write-through-cache",
+              "art-ddd-aggregates",
+              "art-lsm-tree"
+            ],
+            "relevant": ["art-cqrs", "art-event-sourcing"]
+          }
+        },
+        {
+          "queryId": "q-mx-10",
+          "kind": "mixed",
+          "latencyMs": 0.9347999999999956,
+          "result": {
+            "ranked": [
+              "art-cap-theorem",
+              "art-two-phase-commit",
+              "art-exactly-once",
+              "art-raft-consensus",
+              "art-saga-pattern",
+              "art-serializable-snapshot",
+              "art-isolation-levels",
+              "art-cache-invalidation",
+              "art-outbox-pattern",
+              "art-consistent-hashing"
+            ],
+            "relevant": ["art-cap-theorem", "art-two-phase-commit"]
+          }
+        },
+        {
+          "queryId": "q-mx-11",
+          "kind": "mixed",
+          "latencyMs": 0.9454999999998108,
+          "result": {
+            "ranked": [
+              "art-http2-multiplexing",
+              "art-cache-stampede",
+              "art-backpressure",
+              "art-http-caching",
+              "art-cqrs",
+              "art-idempotency-keys",
+              "art-event-loop",
+              "art-optimistic-locking",
+              "art-two-phase-commit",
+              "art-saga-pattern"
+            ],
+            "relevant": ["art-http2-multiplexing"]
+          }
+        },
+        {
+          "queryId": "q-mx-12",
+          "kind": "mixed",
+          "latencyMs": 1.0466000000005806,
+          "result": {
+            "ranked": [
+              "art-isolation-levels",
+              "art-saga-pattern",
+              "art-ddd-aggregates",
+              "art-serializable-snapshot",
+              "art-outbox-pattern",
+              "art-mvcc",
+              "art-two-phase-commit",
+              "art-cap-theorem",
+              "art-exactly-once",
+              "art-event-sourcing"
+            ],
+            "relevant": ["art-ddd-aggregates"]
+          }
+        },
+        {
+          "queryId": "q-kw-17",
+          "kind": "keyword",
+          "latencyMs": 1.0189000000000306,
+          "result": {
+            "ranked": [
+              "art-raft-consensus",
+              "art-two-phase-commit",
+              "art-saga-pattern",
+              "art-cap-theorem",
+              "art-exactly-once",
+              "art-serializable-snapshot",
+              "art-outbox-pattern",
+              "art-optimistic-locking",
+              "art-deadlocks",
+              "art-cache-stampede"
+            ],
+            "relevant": ["art-raft-consensus"]
+          }
+        },
+        {
+          "queryId": "q-kw-18",
+          "kind": "keyword",
+          "latencyMs": 0.8751000000002023,
+          "result": {
+            "ranked": [
+              "art-content-security-policy",
+              "art-idempotency-keys",
+              "art-exactly-once",
+              "art-optimistic-locking",
+              "art-rank-fusion",
+              "art-saga-pattern",
+              "art-raft-consensus",
+              "art-hash-index",
+              "art-cache-stampede",
+              "art-consistent-hashing"
+            ],
+            "relevant": ["art-content-security-policy"]
+          }
+        },
+        {
+          "queryId": "q-kw-19",
+          "kind": "keyword",
+          "latencyMs": 0.9811999999992622,
+          "result": {
+            "ranked": [
+              "art-isolation-levels",
+              "art-serializable-snapshot",
+              "art-mvcc",
+              "art-saga-pattern",
+              "art-optimistic-locking",
+              "art-two-phase-commit",
+              "art-raft-consensus",
+              "art-event-sourcing",
+              "art-idempotency-keys",
+              "art-exactly-once"
+            ],
+            "relevant": ["art-isolation-levels"]
+          }
+        },
+        {
+          "queryId": "q-pp-15",
+          "kind": "paraphrase",
+          "latencyMs": 0.9908000000004904,
+          "result": {
+            "ranked": [
+              "art-text-embeddings",
+              "art-tf-idf",
+              "art-bm25",
+              "art-ann-search",
+              "art-hnsw-index",
+              "art-gin-index",
+              "art-rank-fusion",
+              "art-sm2-algorithm",
+              "art-leitner-system",
+              "art-hash-index"
+            ],
+            "relevant": ["art-text-embeddings"]
+          }
+        },
+        {
+          "queryId": "q-pp-16",
+          "kind": "paraphrase",
+          "latencyMs": 0.980199999999968,
+          "result": {
+            "ranked": [
+              "art-leitner-system",
+              "art-sm2-algorithm",
+              "art-forgetting-curve",
+              "art-cdn-edge-cache",
+              "art-cache-invalidation",
+              "art-cache-stampede",
+              "art-event-sourcing",
+              "art-mvcc",
+              "art-http-caching",
+              "art-lsm-tree"
+            ],
+            "relevant": ["art-forgetting-curve"]
+          }
+        },
+        {
+          "queryId": "q-pp-17",
+          "kind": "paraphrase",
+          "latencyMs": 0.9975000000004002,
+          "result": {
+            "ranked": [
+              "art-interleaved-practice",
+              "art-leitner-system",
+              "art-testing-effect",
+              "art-sm2-algorithm",
+              "art-spaced-repetition",
+              "art-text-embeddings",
+              "art-forgetting-curve",
+              "art-rank-fusion",
+              "art-hexagonal-architecture",
+              "art-serializable-snapshot"
+            ],
+            "relevant": ["art-interleaved-practice"]
+          }
+        }
+      ]
+    },
+    {
+      "retriever": "vector-ann",
+      "queryCount": 48,
+      "mrr": 0.9270833333333334,
+      "recall": {
+        "1": 0.7916666666666666,
+        "5": 0.9791666666666666,
+        "10": 0.9791666666666666
+      },
+      "ndcg": {
+        "1": 0.8958333333333334,
+        "5": 0.9364136882144453,
+        "10": 0.9364136882144453
+      },
+      "emptyResults": 0,
+      "latencyMs": {
+        "p50": 1.0460000000002765,
+        "p95": 1.3946999999998297
+      },
+      "perQuery": [
+        {
+          "queryId": "q-kw-01",
+          "kind": "keyword",
+          "latencyMs": 1.6057000000000698,
+          "result": {
+            "ranked": [
+              "art-brin-index",
+              "art-b-tree-index",
+              "art-rank-fusion",
+              "art-bm25",
+              "art-isolation-levels",
+              "art-hnsw-index",
+              "art-hash-index",
+              "art-partial-index",
+              "art-lsm-tree",
+              "art-ann-search"
+            ],
+            "relevant": ["art-brin-index"]
+          }
+        },
+        {
+          "queryId": "q-kw-02",
+          "kind": "keyword",
+          "latencyMs": 1.1881000000003041,
+          "result": {
+            "ranked": [
+              "art-two-phase-commit",
+              "art-idempotency-keys",
+              "art-raft-consensus",
+              "art-outbox-pattern",
+              "art-serializable-snapshot",
+              "art-optimistic-locking",
+              "art-rank-fusion",
+              "art-exactly-once",
+              "art-mvcc",
+              "art-cache-invalidation"
+            ],
+            "relevant": ["art-gin-index"]
+          }
+        },
+        {
+          "queryId": "q-kw-03",
+          "kind": "keyword",
+          "latencyMs": 1.3128999999998996,
+          "result": {
+            "ranked": [
+              "art-partial-index",
+              "art-b-tree-index",
+              "art-brin-index",
+              "art-hash-index",
+              "art-gin-index",
+              "art-mvcc",
+              "art-serializable-snapshot",
+              "art-lsm-tree",
+              "art-isolation-levels",
+              "art-ann-search"
+            ],
+            "relevant": ["art-partial-index", "art-b-tree-index"]
+          }
+        },
+        {
+          "queryId": "q-kw-04",
+          "kind": "keyword",
+          "latencyMs": 1.1737000000002809,
+          "result": {
+            "ranked": [
+              "art-http-caching",
+              "art-cdn-edge-cache",
+              "art-cache-stampede",
+              "art-cache-invalidation",
+              "art-cors",
+              "art-redis-eviction",
+              "art-http2-multiplexing",
+              "art-optimistic-locking",
+              "art-write-through-cache",
+              "art-cap-theorem"
+            ],
+            "relevant": ["art-http-caching"]
+          }
+        },
+        {
+          "queryId": "q-kw-05",
+          "kind": "keyword",
+          "latencyMs": 1.1307000000006155,
+          "result": {
+            "ranked": [
+              "art-cache-stampede",
+              "art-cors",
+              "art-rank-fusion",
+              "art-cdn-edge-cache",
+              "art-bm25",
+              "art-event-sourcing",
+              "art-http-caching",
+              "art-tf-idf",
+              "art-gin-index",
+              "art-advisory-locks"
+            ],
+            "relevant": ["art-cache-stampede"]
+          }
+        },
+        {
+          "queryId": "q-kw-06",
+          "kind": "keyword",
+          "latencyMs": 1.0430000000005748,
+          "result": {
+            "ranked": [
+              "art-redis-eviction",
+              "art-cdn-edge-cache",
+              "art-cache-invalidation",
+              "art-cache-stampede",
+              "art-hash-index",
+              "art-http-caching",
+              "art-advisory-locks",
+              "art-consistent-hashing",
+              "art-lsm-tree",
+              "art-idempotency-keys"
+            ],
+            "relevant": ["art-redis-eviction"]
+          }
+        },
+        {
+          "queryId": "q-kw-07",
+          "kind": "keyword",
+          "latencyMs": 0.9808999999995649,
+          "result": {
+            "ranked": [
+              "art-cdn-edge-cache",
+              "art-redis-eviction",
+              "art-tf-idf",
+              "art-cache-stampede",
+              "art-leitner-system",
+              "art-cache-invalidation",
+              "art-sm2-algorithm",
+              "art-consistent-hashing",
+              "art-write-through-cache",
+              "art-http-caching"
+            ],
+            "relevant": ["art-cdn-edge-cache"]
+          }
+        },
+        {
+          "queryId": "q-kw-08",
+          "kind": "keyword",
+          "latencyMs": 1.0671000000002095,
+          "result": {
+            "ranked": [
+              "art-rank-fusion",
+              "art-tf-idf",
+              "art-bm25",
+              "art-ann-search",
+              "art-hnsw-index",
+              "art-gin-index",
+              "art-sm2-algorithm",
+              "art-text-embeddings",
+              "art-serializable-snapshot",
+              "art-cqrs"
+            ],
+            "relevant": ["art-rank-fusion"]
+          }
+        },
+        {
+          "queryId": "q-kw-09",
+          "kind": "keyword",
+          "latencyMs": 0.9503000000004249,
+          "result": {
+            "ranked": [
+              "art-serializable-snapshot",
+              "art-advisory-locks",
+              "art-cache-stampede",
+              "art-deadlocks",
+              "art-saga-pattern",
+              "art-mvcc",
+              "art-isolation-levels",
+              "art-optimistic-locking",
+              "art-cache-invalidation",
+              "art-idempotency-keys"
+            ],
+            "relevant": ["art-serializable-snapshot"]
+          }
+        },
+        {
+          "queryId": "q-kw-10",
+          "kind": "keyword",
+          "latencyMs": 0.9135999999998603,
+          "result": {
+            "ranked": [
+              "art-advisory-locks",
+              "art-b-tree-index",
+              "art-serializable-snapshot",
+              "art-mvcc",
+              "art-two-phase-commit",
+              "art-optimistic-locking",
+              "art-cache-stampede",
+              "art-deadlocks",
+              "art-isolation-levels",
+              "art-gin-index"
+            ],
+            "relevant": ["art-advisory-locks"]
+          }
+        },
+        {
+          "queryId": "q-kw-11",
+          "kind": "keyword",
+          "latencyMs": 1.0093999999999141,
+          "result": {
+            "ranked": [
+              "art-deadlocks",
+              "art-raft-consensus",
+              "art-cap-theorem",
+              "art-two-phase-commit",
+              "art-tf-idf",
+              "art-rank-fusion",
+              "art-sm2-algorithm",
+              "art-serializable-snapshot",
+              "art-cdn-edge-cache",
+              "art-optimistic-locking"
+            ],
+            "relevant": ["art-deadlocks"]
+          }
+        },
+        {
+          "queryId": "q-kw-12",
+          "kind": "keyword",
+          "latencyMs": 0.9036000000005515,
+          "result": {
+            "ranked": [
+              "art-hexagonal-architecture",
+              "art-http2-multiplexing",
+              "art-raft-consensus",
+              "art-event-sourcing",
+              "art-ann-search",
+              "art-cqrs",
+              "art-cdn-edge-cache",
+              "art-deadlocks",
+              "art-backpressure",
+              "art-lsm-tree"
+            ],
+            "relevant": ["art-hexagonal-architecture"]
+          }
+        },
+        {
+          "queryId": "q-kw-13",
+          "kind": "keyword",
+          "latencyMs": 0.93329999999969,
+          "result": {
+            "ranked": [
+              "art-tls-handshake",
+              "art-http2-multiplexing",
+              "art-cors",
+              "art-raft-consensus",
+              "art-consistent-hashing",
+              "art-content-security-policy",
+              "art-http-caching",
+              "art-event-loop",
+              "art-idempotency-keys",
+              "art-cdn-edge-cache"
+            ],
+            "relevant": ["art-tls-handshake"]
+          }
+        },
+        {
+          "queryId": "q-kw-14",
+          "kind": "keyword",
+          "latencyMs": 1.0381999999999607,
+          "result": {
+            "ranked": [
+              "art-event-loop",
+              "art-cache-stampede",
+              "art-http2-multiplexing",
+              "art-deadlocks",
+              "art-outbox-pattern",
+              "art-idempotency-keys",
+              "art-cdn-edge-cache",
+              "art-cache-invalidation",
+              "art-saga-pattern",
+              "art-lsm-tree"
+            ],
+            "relevant": ["art-event-loop"]
+          }
+        },
+        {
+          "queryId": "q-kw-15",
+          "kind": "keyword",
+          "latencyMs": 1.0145000000002256,
+          "result": {
+            "ranked": [
+              "art-sm2-algorithm",
+              "art-rank-fusion",
+              "art-leitner-system",
+              "art-tf-idf",
+              "art-interleaved-practice",
+              "art-bm25",
+              "art-forgetting-curve",
+              "art-testing-effect",
+              "art-event-sourcing",
+              "art-spaced-repetition"
+            ],
+            "relevant": ["art-sm2-algorithm"]
+          }
+        },
+        {
+          "queryId": "q-kw-16",
+          "kind": "keyword",
+          "latencyMs": 0.9917999999997846,
+          "result": {
+            "ranked": [
+              "art-leitner-system",
+              "art-sm2-algorithm",
+              "art-spaced-repetition",
+              "art-interleaved-practice",
+              "art-forgetting-curve",
+              "art-testing-effect",
+              "art-outbox-pattern",
+              "art-ann-search",
+              "art-rank-fusion",
+              "art-gin-index"
+            ],
+            "relevant": ["art-leitner-system"]
+          }
+        },
+        {
+          "queryId": "q-pp-01",
+          "kind": "paraphrase",
+          "latencyMs": 0.9724999999998545,
+          "result": {
+            "ranked": [
+              "art-brin-index",
+              "art-partial-index",
+              "art-b-tree-index",
+              "art-hash-index",
+              "art-gin-index",
+              "art-mvcc",
+              "art-lsm-tree",
+              "art-ann-search",
+              "art-event-sourcing",
+              "art-outbox-pattern"
+            ],
+            "relevant": ["art-brin-index"]
+          }
+        },
+        {
+          "queryId": "q-pp-02",
+          "kind": "paraphrase",
+          "latencyMs": 1.140400000000227,
+          "result": {
+            "ranked": [
+              "art-brin-index",
+              "art-partial-index",
+              "art-hash-index",
+              "art-isolation-levels",
+              "art-b-tree-index",
+              "art-gin-index",
+              "art-rank-fusion",
+              "art-mvcc",
+              "art-hnsw-index",
+              "art-ann-search"
+            ],
+            "relevant": ["art-hash-index"]
+          }
+        },
+        {
+          "queryId": "q-pp-03",
+          "kind": "paraphrase",
+          "latencyMs": 1.1611000000002605,
+          "result": {
+            "ranked": [
+              "art-http-caching",
+              "art-cache-invalidation",
+              "art-cache-stampede",
+              "art-cdn-edge-cache",
+              "art-spaced-repetition",
+              "art-write-through-cache",
+              "art-cors",
+              "art-redis-eviction",
+              "art-forgetting-curve",
+              "art-leitner-system"
+            ],
+            "relevant": ["art-http-caching"]
+          }
+        },
+        {
+          "queryId": "q-pp-04",
+          "kind": "paraphrase",
+          "latencyMs": 1.0460000000002765,
+          "result": {
+            "ranked": [
+              "art-tf-idf",
+              "art-bm25",
+              "art-text-embeddings",
+              "art-rank-fusion",
+              "art-leitner-system",
+              "art-spaced-repetition",
+              "art-interleaved-practice",
+              "art-gin-index",
+              "art-hash-index",
+              "art-forgetting-curve"
+            ],
+            "relevant": ["art-tf-idf"]
+          }
+        },
+        {
+          "queryId": "q-pp-05",
+          "kind": "paraphrase",
+          "latencyMs": 1.0029999999997017,
+          "result": {
+            "ranked": [
+              "art-bm25",
+              "art-tf-idf",
+              "art-rank-fusion",
+              "art-text-embeddings",
+              "art-cdn-edge-cache",
+              "art-leitner-system",
+              "art-interleaved-practice",
+              "art-lsm-tree",
+              "art-hnsw-index",
+              "art-sm2-algorithm"
+            ],
+            "relevant": ["art-bm25"]
+          }
+        },
+        {
+          "queryId": "q-pp-06",
+          "kind": "paraphrase",
+          "latencyMs": 1.0720000000001164,
+          "result": {
+            "ranked": [
+              "art-backpressure",
+              "art-outbox-pattern",
+              "art-mvcc",
+              "art-cache-stampede",
+              "art-leitner-system",
+              "art-deadlocks",
+              "art-event-sourcing",
+              "art-redis-eviction",
+              "art-serializable-snapshot",
+              "art-exactly-once"
+            ],
+            "relevant": ["art-backpressure"]
+          }
+        },
+        {
+          "queryId": "q-pp-07",
+          "kind": "paraphrase",
+          "latencyMs": 0.9880000000002838,
+          "result": {
+            "ranked": [
+              "art-consistent-hashing",
+              "art-idempotency-keys",
+              "art-hash-index",
+              "art-raft-consensus",
+              "art-cap-theorem",
+              "art-tls-handshake",
+              "art-exactly-once",
+              "art-http-caching",
+              "art-cache-stampede",
+              "art-lsm-tree"
+            ],
+            "relevant": ["art-consistent-hashing"]
+          }
+        },
+        {
+          "queryId": "q-pp-08",
+          "kind": "paraphrase",
+          "latencyMs": 0.9565999999995256,
+          "result": {
+            "ranked": [
+              "art-optimistic-locking",
+              "art-mvcc",
+              "art-serializable-snapshot",
+              "art-event-sourcing",
+              "art-isolation-levels",
+              "art-saga-pattern",
+              "art-write-through-cache",
+              "art-cache-invalidation",
+              "art-idempotency-keys",
+              "art-exactly-once"
+            ],
+            "relevant": ["art-optimistic-locking"]
+          }
+        },
+        {
+          "queryId": "q-pp-09",
+          "kind": "paraphrase",
+          "latencyMs": 1.2112999999999374,
+          "result": {
+            "ranked": [
+              "art-advisory-locks",
+              "art-cache-stampede",
+              "art-optimistic-locking",
+              "art-idempotency-keys",
+              "art-serializable-snapshot",
+              "art-saga-pattern",
+              "art-exactly-once",
+              "art-raft-consensus",
+              "art-consistent-hashing",
+              "art-two-phase-commit"
+            ],
+            "relevant": ["art-advisory-locks"]
+          }
+        },
+        {
+          "queryId": "q-pp-10",
+          "kind": "paraphrase",
+          "latencyMs": 0.9458999999997104,
+          "result": {
+            "ranked": [
+              "art-event-sourcing",
+              "art-mvcc",
+              "art-optimistic-locking",
+              "art-lsm-tree",
+              "art-brin-index",
+              "art-isolation-levels",
+              "art-serializable-snapshot",
+              "art-raft-consensus",
+              "art-saga-pattern",
+              "art-outbox-pattern"
+            ],
+            "relevant": ["art-event-sourcing"]
+          }
+        },
+        {
+          "queryId": "q-pp-11",
+          "kind": "paraphrase",
+          "latencyMs": 1.0428000000001703,
+          "result": {
+            "ranked": [
+              "art-outbox-pattern",
+              "art-exactly-once",
+              "art-saga-pattern",
+              "art-two-phase-commit",
+              "art-event-sourcing",
+              "art-optimistic-locking",
+              "art-serializable-snapshot",
+              "art-idempotency-keys",
+              "art-ddd-aggregates",
+              "art-cqrs"
+            ],
+            "relevant": ["art-outbox-pattern"]
+          }
+        },
+        {
+          "queryId": "q-pp-12",
+          "kind": "paraphrase",
+          "latencyMs": 1.1488999999992302,
+          "result": {
+            "ranked": [
+              "art-saga-pattern",
+              "art-two-phase-commit",
+              "art-optimistic-locking",
+              "art-event-sourcing",
+              "art-idempotency-keys",
+              "art-exactly-once",
+              "art-serializable-snapshot",
+              "art-outbox-pattern",
+              "art-mvcc",
+              "art-sm2-algorithm"
+            ],
+            "relevant": ["art-saga-pattern"]
+          }
+        },
+        {
+          "queryId": "q-pp-13",
+          "kind": "paraphrase",
+          "latencyMs": 0.9362999999993917,
+          "result": {
+            "ranked": [
+              "art-cors",
+              "art-content-security-policy",
+              "art-event-loop",
+              "art-http2-multiplexing",
+              "art-http-caching",
+              "art-exactly-once",
+              "art-cap-theorem",
+              "art-tls-handshake",
+              "art-event-sourcing",
+              "art-cqrs"
+            ],
+            "relevant": ["art-cors"]
+          }
+        },
+        {
+          "queryId": "q-pp-14",
+          "kind": "paraphrase",
+          "latencyMs": 1.0174999999999272,
+          "result": {
+            "ranked": [
+              "art-testing-effect",
+              "art-spaced-repetition",
+              "art-leitner-system",
+              "art-interleaved-practice",
+              "art-forgetting-curve",
+              "art-sm2-algorithm",
+              "art-bm25",
+              "art-isolation-levels",
+              "art-outbox-pattern",
+              "art-ann-search"
+            ],
+            "relevant": ["art-testing-effect"]
+          }
+        },
+        {
+          "queryId": "q-mx-01",
+          "kind": "mixed",
+          "latencyMs": 0.8851000000004206,
+          "result": {
+            "ranked": [
+              "art-lsm-tree",
+              "art-hash-index",
+              "art-write-through-cache",
+              "art-b-tree-index",
+              "art-brin-index",
+              "art-partial-index",
+              "art-mvcc",
+              "art-serializable-snapshot",
+              "art-cache-invalidation",
+              "art-hnsw-index"
+            ],
+            "relevant": ["art-lsm-tree", "art-b-tree-index"]
+          }
+        },
+        {
+          "queryId": "q-mx-02",
+          "kind": "mixed",
+          "latencyMs": 1.022399999999834,
+          "result": {
+            "ranked": [
+              "art-http-caching",
+              "art-cache-invalidation",
+              "art-cache-stampede",
+              "art-cdn-edge-cache",
+              "art-write-through-cache",
+              "art-optimistic-locking",
+              "art-redis-eviction",
+              "art-event-sourcing",
+              "art-cap-theorem",
+              "art-consistent-hashing"
+            ],
+            "relevant": ["art-cache-invalidation", "art-http-caching"]
+          }
+        },
+        {
+          "queryId": "q-mx-03",
+          "kind": "mixed",
+          "latencyMs": 1.1171000000003914,
+          "result": {
+            "ranked": [
+              "art-redis-eviction",
+              "art-cdn-edge-cache",
+              "art-cache-stampede",
+              "art-cache-invalidation",
+              "art-write-through-cache",
+              "art-lsm-tree",
+              "art-consistent-hashing",
+              "art-leitner-system",
+              "art-hash-index",
+              "art-hnsw-index"
+            ],
+            "relevant": ["art-redis-eviction", "art-cdn-edge-cache"]
+          }
+        },
+        {
+          "queryId": "q-mx-04",
+          "kind": "mixed",
+          "latencyMs": 1.0994000000000597,
+          "result": {
+            "ranked": [
+              "art-cache-invalidation",
+              "art-write-through-cache",
+              "art-cache-stampede",
+              "art-outbox-pattern",
+              "art-cqrs",
+              "art-http-caching",
+              "art-optimistic-locking",
+              "art-event-sourcing",
+              "art-mvcc",
+              "art-idempotency-keys"
+            ],
+            "relevant": ["art-write-through-cache", "art-cache-invalidation"]
+          }
+        },
+        {
+          "queryId": "q-mx-05",
+          "kind": "mixed",
+          "latencyMs": 1.0306000000000495,
+          "result": {
+            "ranked": [
+              "art-ann-search",
+              "art-hnsw-index",
+              "art-hash-index",
+              "art-brin-index",
+              "art-gin-index",
+              "art-b-tree-index",
+              "art-partial-index",
+              "art-text-embeddings",
+              "art-tf-idf",
+              "art-serializable-snapshot"
+            ],
+            "relevant": ["art-hnsw-index", "art-ann-search"]
+          }
+        },
+        {
+          "queryId": "q-mx-06",
+          "kind": "mixed",
+          "latencyMs": 1.190799999999399,
+          "result": {
+            "ranked": [
+              "art-idempotency-keys",
+              "art-event-sourcing",
+              "art-optimistic-locking",
+              "art-exactly-once",
+              "art-saga-pattern",
+              "art-two-phase-commit",
+              "art-outbox-pattern",
+              "art-cache-stampede",
+              "art-advisory-locks",
+              "art-sm2-algorithm"
+            ],
+            "relevant": ["art-idempotency-keys", "art-exactly-once"]
+          }
+        },
+        {
+          "queryId": "q-mx-07",
+          "kind": "mixed",
+          "latencyMs": 0.9924000000000888,
+          "result": {
+            "ranked": [
+              "art-serializable-snapshot",
+              "art-mvcc",
+              "art-isolation-levels",
+              "art-saga-pattern",
+              "art-advisory-locks",
+              "art-b-tree-index",
+              "art-outbox-pattern",
+              "art-two-phase-commit",
+              "art-optimistic-locking",
+              "art-cache-invalidation"
+            ],
+            "relevant": ["art-serializable-snapshot", "art-mvcc"]
+          }
+        },
+        {
+          "queryId": "q-mx-08",
+          "kind": "mixed",
+          "latencyMs": 1.046400000000176,
+          "result": {
+            "ranked": [
+              "art-leitner-system",
+              "art-spaced-repetition",
+              "art-sm2-algorithm",
+              "art-forgetting-curve",
+              "art-testing-effect",
+              "art-interleaved-practice",
+              "art-cdn-edge-cache",
+              "art-bm25",
+              "art-brin-index",
+              "art-serializable-snapshot"
+            ],
+            "relevant": ["art-sm2-algorithm", "art-spaced-repetition"]
+          }
+        },
+        {
+          "queryId": "q-mx-09",
+          "kind": "mixed",
+          "latencyMs": 1.0185999999994237,
+          "result": {
+            "ranked": [
+              "art-cqrs",
+              "art-event-sourcing",
+              "art-cache-invalidation",
+              "art-isolation-levels",
+              "art-mvcc",
+              "art-outbox-pattern",
+              "art-serializable-snapshot",
+              "art-write-through-cache",
+              "art-ddd-aggregates",
+              "art-lsm-tree"
+            ],
+            "relevant": ["art-cqrs", "art-event-sourcing"]
+          }
+        },
+        {
+          "queryId": "q-mx-10",
+          "kind": "mixed",
+          "latencyMs": 1.066200000000208,
+          "result": {
+            "ranked": [
+              "art-cap-theorem",
+              "art-two-phase-commit",
+              "art-exactly-once",
+              "art-raft-consensus",
+              "art-saga-pattern",
+              "art-serializable-snapshot",
+              "art-isolation-levels",
+              "art-cache-invalidation",
+              "art-outbox-pattern",
+              "art-consistent-hashing"
+            ],
+            "relevant": ["art-cap-theorem", "art-two-phase-commit"]
+          }
+        },
+        {
+          "queryId": "q-mx-11",
+          "kind": "mixed",
+          "latencyMs": 1.647899999999936,
+          "result": {
+            "ranked": [
+              "art-http2-multiplexing",
+              "art-cache-stampede",
+              "art-backpressure",
+              "art-http-caching",
+              "art-cqrs",
+              "art-idempotency-keys",
+              "art-event-loop",
+              "art-optimistic-locking",
+              "art-two-phase-commit",
+              "art-saga-pattern"
+            ],
+            "relevant": ["art-http2-multiplexing"]
+          }
+        },
+        {
+          "queryId": "q-mx-12",
+          "kind": "mixed",
+          "latencyMs": 1.2503999999998996,
+          "result": {
+            "ranked": [
+              "art-isolation-levels",
+              "art-saga-pattern",
+              "art-ddd-aggregates",
+              "art-serializable-snapshot",
+              "art-outbox-pattern",
+              "art-mvcc",
+              "art-two-phase-commit",
+              "art-cap-theorem",
+              "art-exactly-once",
+              "art-event-sourcing"
+            ],
+            "relevant": ["art-ddd-aggregates"]
+          }
+        },
+        {
+          "queryId": "q-kw-17",
+          "kind": "keyword",
+          "latencyMs": 1.133600000000115,
+          "result": {
+            "ranked": [
+              "art-raft-consensus",
+              "art-two-phase-commit",
+              "art-saga-pattern",
+              "art-cap-theorem",
+              "art-exactly-once",
+              "art-serializable-snapshot",
+              "art-outbox-pattern",
+              "art-optimistic-locking",
+              "art-deadlocks",
+              "art-cache-stampede"
+            ],
+            "relevant": ["art-raft-consensus"]
+          }
+        },
+        {
+          "queryId": "q-kw-18",
+          "kind": "keyword",
+          "latencyMs": 1.0349999999998545,
+          "result": {
+            "ranked": [
+              "art-content-security-policy",
+              "art-idempotency-keys",
+              "art-exactly-once",
+              "art-optimistic-locking",
+              "art-rank-fusion",
+              "art-saga-pattern",
+              "art-raft-consensus",
+              "art-hash-index",
+              "art-cache-stampede",
+              "art-consistent-hashing"
+            ],
+            "relevant": ["art-content-security-policy"]
+          }
+        },
+        {
+          "queryId": "q-kw-19",
+          "kind": "keyword",
+          "latencyMs": 1.2622000000001208,
+          "result": {
+            "ranked": [
+              "art-isolation-levels",
+              "art-serializable-snapshot",
+              "art-mvcc",
+              "art-saga-pattern",
+              "art-optimistic-locking",
+              "art-two-phase-commit",
+              "art-raft-consensus",
+              "art-event-sourcing",
+              "art-idempotency-keys",
+              "art-exactly-once"
+            ],
+            "relevant": ["art-isolation-levels"]
+          }
+        },
+        {
+          "queryId": "q-pp-15",
+          "kind": "paraphrase",
+          "latencyMs": 1.1171000000003914,
+          "result": {
+            "ranked": [
+              "art-text-embeddings",
+              "art-tf-idf",
+              "art-bm25",
+              "art-ann-search",
+              "art-hnsw-index",
+              "art-gin-index",
+              "art-rank-fusion",
+              "art-sm2-algorithm",
+              "art-leitner-system",
+              "art-hash-index"
+            ],
+            "relevant": ["art-text-embeddings"]
+          }
+        },
+        {
+          "queryId": "q-pp-16",
+          "kind": "paraphrase",
+          "latencyMs": 1.3946999999998297,
+          "result": {
+            "ranked": [
+              "art-leitner-system",
+              "art-sm2-algorithm",
+              "art-forgetting-curve",
+              "art-cdn-edge-cache",
+              "art-cache-invalidation",
+              "art-cache-stampede",
+              "art-event-sourcing",
+              "art-mvcc",
+              "art-http-caching",
+              "art-lsm-tree"
+            ],
+            "relevant": ["art-forgetting-curve"]
+          }
+        },
+        {
+          "queryId": "q-pp-17",
+          "kind": "paraphrase",
+          "latencyMs": 1.141899999999623,
+          "result": {
+            "ranked": [
+              "art-interleaved-practice",
+              "art-leitner-system",
+              "art-testing-effect",
+              "art-sm2-algorithm",
+              "art-spaced-repetition",
+              "art-text-embeddings",
+              "art-forgetting-curve",
+              "art-rank-fusion",
+              "art-hexagonal-architecture",
+              "art-serializable-snapshot"
+            ],
+            "relevant": ["art-interleaved-practice"]
+          }
+        }
+      ]
+    }
+  ]
+}

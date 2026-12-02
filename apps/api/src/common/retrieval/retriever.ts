@@ -13,6 +13,8 @@ export interface RetrievalParams {
   userId: string;
   limit: number;
   offset?: number;
+  /** Pre-computed, so a benchmark can measure SQL without an API round trip. */
+  queryVector?: number[];
 }
 
 export interface Retriever {
