@@ -1,7 +1,7 @@
 /* eslint-disable no-console -- a benchmark's numbers are its output */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
-import { type PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { FtsRetriever } from '../../src/common/retrieval/fts.retriever.js';
 import {
   mean,
@@ -20,6 +20,8 @@ import {
   seedCorpus,
 } from './seed.js';
 import type { BenchmarkQuery } from './types.js';
+import { VectorRetriever } from '../../src/common/retrieval/vector.retriever.js';
+import type { ChunkEmbeddings } from './types.js';
 
 const K_VALUES = [1, 5, 10] as const;
 const LIMIT = Math.max(...K_VALUES);
@@ -30,6 +32,7 @@ const REPORT_DIR = new URL(
 
 let prisma: PrismaClient;
 let queries: BenchmarkQuery[];
+let embeddings: ChunkEmbeddings | null;
 
 const FTS_INDEX = 'Article_fts_idx';
 
@@ -46,15 +49,37 @@ async function createFtsIndex() {
   await prisma.$executeRawUnsafe('ANALYZE "Article"');
 }
 
-async function measure(retriever: Retriever) {
+/** "HNSW made it slower" is not a claim to make without the plan. */
+async function explain(sql: Prisma.Sql): Promise<string> {
+  const rows = await prisma.$queryRaw<{ 'QUERY PLAN': string }[]>(
+    Prisma.sql`EXPLAIN (ANALYZE, FORMAT TEXT) ${sql}`,
+  );
+  return (
+    rows
+      .map((r) => r['QUERY PLAN'])
+      .join('\n')
+      // The query vector prints as a 768-float literal, twice per plan.
+      .replace(/'\[[-0-9.,e+ ]+\]'::vector/g, "'[redacted]'::vector")
+  );
+}
+
+async function measure(retriever: Retriever, withVectors = false) {
   const rows = [];
 
   for (const query of queries) {
+    const queryVector = withVectors
+      ? embeddings?.queryVectors[query.id]
+      : undefined;
+    if (withVectors && !queryVector) {
+      throw new Error(`No query vector for ${query.id}. Run benchmark:embed.`);
+    }
+
     const start = performance.now();
     const hits = await retriever.retrieve({
       query: query.text,
       userId: BENCH_USER_ID,
       limit: LIMIT,
+      queryVector,
     });
     const latencyMs = performance.now() - start;
 
@@ -97,11 +122,12 @@ describe('search benchmark', () => {
     prisma = createTestPrisma();
     await resetDatabase(prisma);
 
-    const [corpus, querySet, embeddings] = await Promise.all([
+    const [corpus, querySet, loaded] = await Promise.all([
       loadCorpus(),
       loadQueries(),
       loadEmbeddings(),
     ]);
+    embeddings = loaded;
 
     assertQueriesMatchCorpus(querySet, corpus);
     queries = querySet.queries;
@@ -173,4 +199,66 @@ describe('search benchmark', () => {
 
     for (const v of variants) expect(v.recall[10]).toBeGreaterThan(0);
   }, 120_000);
+
+  it('measures Approach B (pgvector cosine, exact and ANN)', async () => {
+    const variants = [
+      await measure(new VectorRetriever(prisma, 'exact'), true),
+      await measure(new VectorRetriever(prisma, 'ann'), true),
+    ];
+
+    const vector = `[${embeddings!.queryVectors['q-kw-02']!.join(',')}]`;
+    const plans = {
+      exact: await explain(Prisma.sql`
+        WITH q AS (SELECT ${vector}::vector AS v)
+        SELECT a.id, 1 - MIN(c.embedding <=> (SELECT v FROM q)) AS score
+        FROM "ArticleChunk" c
+        JOIN "Article" a ON a.id = c."articleId"
+        WHERE a."userId" = ${BENCH_USER_ID}
+          AND c.embedding IS NOT NULL
+        GROUP BY a.id
+        ORDER BY score DESC
+        LIMIT 10
+      `),
+      ann: await explain(Prisma.sql`
+        WITH q AS (SELECT ${vector}::vector AS v),
+        nearest AS (
+          SELECT c."articleId",
+                 c.embedding <=> (SELECT v FROM q) AS distance
+          FROM "ArticleChunk" c
+          JOIN "Article" a ON a.id = c."articleId"
+          WHERE a."userId" = ${BENCH_USER_ID}
+          ORDER BY distance
+          LIMIT 50
+        )
+        SELECT "articleId" AS id, 1 - MIN(distance) AS score
+        FROM nearest
+        GROUP BY "articleId"
+        ORDER BY score DESC LIMIT 10
+      `),
+    };
+
+    await mkdir(REPORT_DIR, { recursive: true });
+    await writeFile(
+      new URL('01-search-vector.json', REPORT_DIR),
+      `${JSON.stringify({ measuredAt: new Date().toISOString(), plans, variants }, null, 2)}\n`,
+      'utf8',
+    );
+
+    console.table(
+      Object.fromEntries(
+        variants.map((v) => [
+          v.retriever,
+          {
+            mrr: v.mrr.toFixed(3),
+            'recall@10': v.recall[10]?.toFixed(3),
+            empty: v.emptyResults,
+            'p95 ms': v.latencyMs.p95?.toFixed(1),
+          },
+        ]),
+      ),
+    );
+
+    // Vector search scores every article, so an empty result means a bug.
+    for (const v of variants) expect(v.emptyResults).toBe(0);
+  }, 180_000);
 });

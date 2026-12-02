@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-02T06:33:48.747Z",
+  "measuredAt": "2026-12-02T09:28:28.293Z",
   "retriever": "fts",
   "queryCount": 48,
   "mrr": 0.5520833333333334,
@@ -15,14 +15,14 @@
   },
   "emptyResults": 20,
   "latencyMs": {
-    "p50": 42.38940000000002,
-    "p95": 49.30410000000029
+    "p50": 41.17590000000018,
+    "p95": 49.394900000000234
   },
   "perQuery": [
     {
       "queryId": "q-kw-01",
       "kind": "keyword",
-      "latencyMs": 42.49109999999996,
+      "latencyMs": 43.597999999999956,
       "result": {
         "ranked": ["art-brin-index", "art-b-tree-index"],
         "relevant": ["art-brin-index"]
@@ -31,7 +31,7 @@
     {
       "queryId": "q-kw-02",
       "kind": "keyword",
-      "latencyMs": 44.1083000000001,
+      "latencyMs": 47.45670000000018,
       "result": {
         "ranked": ["art-gin-index"],
         "relevant": ["art-gin-index"]
@@ -40,7 +40,7 @@
     {
       "queryId": "q-kw-03",
       "kind": "keyword",
-      "latencyMs": 44.90229999999997,
+      "latencyMs": 42.57489999999984,
       "result": {
         "ranked": ["art-partial-index", "art-b-tree-index"],
         "relevant": ["art-partial-index", "art-b-tree-index"]
@@ -49,7 +49,7 @@
     {
       "queryId": "q-kw-04",
       "kind": "keyword",
-      "latencyMs": 42.961900000000014,
+      "latencyMs": 40.67540000000008,
       "result": {
         "ranked": ["art-http-caching"],
         "relevant": ["art-http-caching"]
@@ -58,7 +58,7 @@
     {
       "queryId": "q-kw-05",
       "kind": "keyword",
-      "latencyMs": 43.783500000000004,
+      "latencyMs": 41.433700000000044,
       "result": {
         "ranked": ["art-cache-stampede"],
         "relevant": ["art-cache-stampede"]
@@ -67,7 +67,7 @@
     {
       "queryId": "q-kw-06",
       "kind": "keyword",
-      "latencyMs": 41.613599999999906,
+      "latencyMs": 41.36729999999989,
       "result": {
         "ranked": ["art-redis-eviction"],
         "relevant": ["art-redis-eviction"]
@@ -76,7 +76,7 @@
     {
       "queryId": "q-kw-07",
       "kind": "keyword",
-      "latencyMs": 41.938499999999976,
+      "latencyMs": 40.886799999999994,
       "result": {
         "ranked": ["art-cdn-edge-cache"],
         "relevant": ["art-cdn-edge-cache"]
@@ -85,7 +85,7 @@
     {
       "queryId": "q-kw-08",
       "kind": "keyword",
-      "latencyMs": 42.4983000000002,
+      "latencyMs": 41.107099999999946,
       "result": {
         "ranked": ["art-rank-fusion"],
         "relevant": ["art-rank-fusion"]
@@ -94,7 +94,7 @@
     {
       "queryId": "q-kw-09",
       "kind": "keyword",
-      "latencyMs": 42.001000000000204,
+      "latencyMs": 41.6889000000001,
       "result": {
         "ranked": ["art-serializable-snapshot"],
         "relevant": ["art-serializable-snapshot"]
@@ -103,7 +103,7 @@
     {
       "queryId": "q-kw-10",
       "kind": "keyword",
-      "latencyMs": 42.449800000000096,
+      "latencyMs": 41.8137999999999,
       "result": {
         "ranked": ["art-advisory-locks"],
         "relevant": ["art-advisory-locks"]
@@ -112,7 +112,7 @@
     {
       "queryId": "q-kw-11",
       "kind": "keyword",
-      "latencyMs": 43.56750000000011,
+      "latencyMs": 39.99739999999997,
       "result": {
         "ranked": ["art-deadlocks"],
         "relevant": ["art-deadlocks"]
@@ -121,7 +121,7 @@
     {
       "queryId": "q-kw-12",
       "kind": "keyword",
-      "latencyMs": 42.01870000000008,
+      "latencyMs": 41.04899999999998,
       "result": {
         "ranked": ["art-hexagonal-architecture"],
         "relevant": ["art-hexagonal-architecture"]
@@ -130,7 +130,7 @@
     {
       "queryId": "q-kw-13",
       "kind": "keyword",
-      "latencyMs": 41.19800000000009,
+      "latencyMs": 40.63109999999983,
       "result": {
         "ranked": ["art-tls-handshake"],
         "relevant": ["art-tls-handshake"]
@@ -139,7 +139,7 @@
     {
       "queryId": "q-kw-14",
       "kind": "keyword",
-      "latencyMs": 43.249700000000075,
+      "latencyMs": 41.20869999999991,
       "result": {
         "ranked": ["art-event-loop"],
         "relevant": ["art-event-loop"]
@@ -148,7 +148,7 @@
     {
       "queryId": "q-kw-15",
       "kind": "keyword",
-      "latencyMs": 43.78059999999982,
+      "latencyMs": 42.80809999999997,
       "result": {
         "ranked": ["art-sm2-algorithm", "art-forgetting-curve"],
         "relevant": ["art-sm2-algorithm"]
@@ -157,7 +157,7 @@
     {
       "queryId": "q-kw-16",
       "kind": "keyword",
-      "latencyMs": 43.017900000000054,
+      "latencyMs": 42.30240000000026,
       "result": {
         "ranked": ["art-leitner-system"],
         "relevant": ["art-leitner-system"]
@@ -166,7 +166,7 @@
     {
       "queryId": "q-pp-01",
       "kind": "paraphrase",
-      "latencyMs": 42.38940000000002,
+      "latencyMs": 43.80809999999974,
       "result": {
         "ranked": [],
         "relevant": ["art-brin-index"]
@@ -175,7 +175,7 @@
     {
       "queryId": "q-pp-02",
       "kind": "paraphrase",
-      "latencyMs": 41.35050000000001,
+      "latencyMs": 41.35270000000037,
       "result": {
         "ranked": [],
         "relevant": ["art-hash-index"]
@@ -184,7 +184,7 @@
     {
       "queryId": "q-pp-03",
       "kind": "paraphrase",
-      "latencyMs": 42.92419999999993,
+      "latencyMs": 40.252500000000055,
       "result": {
         "ranked": [],
         "relevant": ["art-http-caching"]
@@ -193,7 +193,7 @@
     {
       "queryId": "q-pp-04",
       "kind": "paraphrase",
-      "latencyMs": 40.40289999999982,
+      "latencyMs": 39.84699999999975,
       "result": {
         "ranked": [],
         "relevant": ["art-tf-idf"]
@@ -202,7 +202,7 @@
     {
       "queryId": "q-pp-05",
       "kind": "paraphrase",
-      "latencyMs": 41.89870000000019,
+      "latencyMs": 41.34970000000021,
       "result": {
         "ranked": [],
         "relevant": ["art-bm25"]
@@ -211,7 +211,7 @@
     {
       "queryId": "q-pp-06",
       "kind": "paraphrase",
-      "latencyMs": 40.240299999999934,
+      "latencyMs": 41.153499999999894,
       "result": {
         "ranked": [],
         "relevant": ["art-backpressure"]
@@ -220,7 +220,7 @@
     {
       "queryId": "q-pp-07",
       "kind": "paraphrase",
-      "latencyMs": 41.96810000000005,
+      "latencyMs": 40.13850000000002,
       "result": {
         "ranked": [],
         "relevant": ["art-consistent-hashing"]
@@ -229,7 +229,7 @@
     {
       "queryId": "q-pp-08",
       "kind": "paraphrase",
-      "latencyMs": 42.8126000000002,
+      "latencyMs": 41.46209999999974,
       "result": {
         "ranked": [],
         "relevant": ["art-optimistic-locking"]
@@ -238,7 +238,7 @@
     {
       "queryId": "q-pp-09",
       "kind": "paraphrase",
-      "latencyMs": 41.16859999999997,
+      "latencyMs": 40.91170000000011,
       "result": {
         "ranked": [],
         "relevant": ["art-advisory-locks"]
@@ -247,7 +247,7 @@
     {
       "queryId": "q-pp-10",
       "kind": "paraphrase",
-      "latencyMs": 40.94579999999996,
+      "latencyMs": 39.89599999999973,
       "result": {
         "ranked": [],
         "relevant": ["art-event-sourcing"]
@@ -256,7 +256,7 @@
     {
       "queryId": "q-pp-11",
       "kind": "paraphrase",
-      "latencyMs": 41.37099999999964,
+      "latencyMs": 40.88189999999986,
       "result": {
         "ranked": ["art-two-phase-commit"],
         "relevant": ["art-outbox-pattern"]
@@ -265,7 +265,7 @@
     {
       "queryId": "q-pp-12",
       "kind": "paraphrase",
-      "latencyMs": 42.01269999999977,
+      "latencyMs": 40.21219999999994,
       "result": {
         "ranked": [],
         "relevant": ["art-saga-pattern"]
@@ -274,7 +274,7 @@
     {
       "queryId": "q-pp-13",
       "kind": "paraphrase",
-      "latencyMs": 41.363200000000234,
+      "latencyMs": 40.99300000000039,
       "result": {
         "ranked": [],
         "relevant": ["art-cors"]
@@ -283,7 +283,7 @@
     {
       "queryId": "q-pp-14",
       "kind": "paraphrase",
-      "latencyMs": 43.367899999999736,
+      "latencyMs": 39.46160000000009,
       "result": {
         "ranked": [],
         "relevant": ["art-testing-effect"]
@@ -292,7 +292,7 @@
     {
       "queryId": "q-mx-01",
       "kind": "mixed",
-      "latencyMs": 41.66580000000022,
+      "latencyMs": 41.17590000000018,
       "result": {
         "ranked": [],
         "relevant": ["art-lsm-tree", "art-b-tree-index"]
@@ -301,7 +301,7 @@
     {
       "queryId": "q-mx-02",
       "kind": "mixed",
-      "latencyMs": 44.967099999999846,
+      "latencyMs": 49.47050000000036,
       "result": {
         "ranked": [
           "art-cache-invalidation",
@@ -315,7 +315,7 @@
     {
       "queryId": "q-mx-03",
       "kind": "mixed",
-      "latencyMs": 42.17719999999963,
+      "latencyMs": 40.76260000000002,
       "result": {
         "ranked": ["art-redis-eviction", "art-write-through-cache"],
         "relevant": ["art-redis-eviction", "art-cdn-edge-cache"]
@@ -324,7 +324,7 @@
     {
       "queryId": "q-mx-04",
       "kind": "mixed",
-      "latencyMs": 55.124199999999746,
+      "latencyMs": 54.22930000000042,
       "result": {
         "ranked": [
           "art-cache-invalidation",
@@ -344,7 +344,7 @@
     {
       "queryId": "q-mx-05",
       "kind": "mixed",
-      "latencyMs": 43.32709999999997,
+      "latencyMs": 40.44770000000017,
       "result": {
         "ranked": ["art-ann-search"],
         "relevant": ["art-hnsw-index", "art-ann-search"]
@@ -353,7 +353,7 @@
     {
       "queryId": "q-mx-06",
       "kind": "mixed",
-      "latencyMs": 43.26760000000013,
+      "latencyMs": 39.33170000000018,
       "result": {
         "ranked": [],
         "relevant": ["art-idempotency-keys", "art-exactly-once"]
@@ -362,7 +362,7 @@
     {
       "queryId": "q-mx-07",
       "kind": "mixed",
-      "latencyMs": 48.83179999999993,
+      "latencyMs": 44.53819999999996,
       "result": {
         "ranked": ["art-serializable-snapshot", "art-mvcc", "art-isolation-levels", "art-cqrs"],
         "relevant": ["art-serializable-snapshot", "art-mvcc"]
@@ -371,7 +371,7 @@
     {
       "queryId": "q-mx-08",
       "kind": "mixed",
-      "latencyMs": 45.56089999999995,
+      "latencyMs": 44.87960000000021,
       "result": {
         "ranked": [
           "art-leitner-system",
@@ -385,7 +385,7 @@
     {
       "queryId": "q-mx-09",
       "kind": "mixed",
-      "latencyMs": 44.345800000000054,
+      "latencyMs": 49.394900000000234,
       "result": {
         "ranked": ["art-cqrs", "art-cache-invalidation", "art-event-loop"],
         "relevant": ["art-cqrs", "art-event-sourcing"]
@@ -394,7 +394,7 @@
     {
       "queryId": "q-mx-10",
       "kind": "mixed",
-      "latencyMs": 41.721000000000004,
+      "latencyMs": 48.654599999999846,
       "result": {
         "ranked": ["art-cap-theorem"],
         "relevant": ["art-cap-theorem", "art-two-phase-commit"]
@@ -403,7 +403,7 @@
     {
       "queryId": "q-mx-11",
       "kind": "mixed",
-      "latencyMs": 40.66889999999967,
+      "latencyMs": 42.20959999999968,
       "result": {
         "ranked": [],
         "relevant": ["art-http2-multiplexing"]
@@ -412,7 +412,7 @@
     {
       "queryId": "q-mx-12",
       "kind": "mixed",
-      "latencyMs": 42.07210000000032,
+      "latencyMs": 40.1836000000003,
       "result": {
         "ranked": [],
         "relevant": ["art-ddd-aggregates"]
@@ -421,7 +421,7 @@
     {
       "queryId": "q-kw-17",
       "kind": "keyword",
-      "latencyMs": 41.18040000000019,
+      "latencyMs": 41.01959999999963,
       "result": {
         "ranked": ["art-raft-consensus", "art-two-phase-commit"],
         "relevant": ["art-raft-consensus"]
@@ -430,7 +430,7 @@
     {
       "queryId": "q-kw-18",
       "kind": "keyword",
-      "latencyMs": 42.19029999999975,
+      "latencyMs": 40.141599999999926,
       "result": {
         "ranked": ["art-content-security-policy"],
         "relevant": ["art-content-security-policy"]
@@ -439,7 +439,7 @@
     {
       "queryId": "q-kw-19",
       "kind": "keyword",
-      "latencyMs": 49.93910000000005,
+      "latencyMs": 49.292199999999866,
       "result": {
         "ranked": [
           "art-isolation-levels",
@@ -459,7 +459,7 @@
     {
       "queryId": "q-pp-15",
       "kind": "paraphrase",
-      "latencyMs": 41.47550000000001,
+      "latencyMs": 42.010899999999765,
       "result": {
         "ranked": [],
         "relevant": ["art-text-embeddings"]
@@ -468,7 +468,7 @@
     {
       "queryId": "q-pp-16",
       "kind": "paraphrase",
-      "latencyMs": 40.58989999999994,
+      "latencyMs": 41.0958999999998,
       "result": {
         "ranked": [],
         "relevant": ["art-forgetting-curve"]
@@ -477,7 +477,7 @@
     {
       "queryId": "q-pp-17",
       "kind": "paraphrase",
-      "latencyMs": 49.30410000000029,
+      "latencyMs": 39.610699999999724,
       "result": {
         "ranked": [],
         "relevant": ["art-interleaved-practice"]
