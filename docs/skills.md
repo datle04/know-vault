@@ -195,27 +195,35 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 
 ### Skill: RAG (Retrieval-Augmented Generation)
 
-**Status:** ⏳ Core feature, Phases 2, 6, 8
+**Status:** 🟡 Partially evidenced (Phase 6 PR 1 — retrieval measured end to end; hybrid retrieval and rerank still ⏳ Phase 6 PR 2-3)
 
 **Evidence locations:**
 
 - `apps/api/src/modules/ai/` — Complete AI module
 - `apps/api/src/modules/ai/providers/` — Provider abstractions
-- `apps/api/src/modules/search/` — Hybrid search implementation
 - `apps/api/src/modules/articles/article-chunking.service.ts` — Chunking strategy
+- `apps/api/src/common/retrieval/retriever.ts` — the seam: `name`, `retrieve`, `count`. A benchmark holding its own copy of the SQL would measure code nobody runs
+- `apps/api/src/common/retrieval/fts.retriever.ts` — Approach A behind that interface, lifted out of `ArticlesService`
+- `apps/api/src/common/retrieval/metrics.ts` — Recall@k, MRR and nDCG@k over binary relevance; IDCG capped at `min(|relevant|, k)`, throws on an empty relevant set and on duplicate ids
+- `apps/api/src/common/retrieval/metrics.spec.ts` — the metrics have their own unit tests, because a benchmark whose scoring is wrong is worse than no benchmark
+- `apps/api/test/benchmark/corpus.json` — 48 articles in 8 clusters of 6 deliberately confusable neighbours, so top-k is discriminative rather than merely topical
+- `apps/api/test/benchmark/queries.json` — 48 hand-judged queries (19 keyword, 17 paraphrase, 12 mixed), every article judged relevant by at least one
+- `docs/explorations/data/01-search-fts.json` — the Approach A numbers
+- `apps/api/src/modules/search/` ⏳ — hybrid search
 
 **What to look for:**
 
+- The metrics are implemented, not imported, and the edge cases that make a metric lie are the ones that throw
+- Ids derive from the slug (`art-<slug>`) and not `cuid()`, because relevance judgements point at them and have to survive a reseed
+- `searchFTS` reapplies the retriever's ranking after `findMany`, which does not preserve `ts_rank` order — covered by a test written for exactly that, since the set would be right and only the ranking wrong
+- The first measurement is read honestly: keyword MRR 1.000 against paraphrase 0.000, with 16 of 17 paraphrase queries returning zero rows, is diagnosed as `plainto_tsquery` conjoining every term with AND — a query-parser failure, not a semantic one. `websearch_to_tsquery` must be measured as Approach A+ before vector search is credited with the difference
 - Semantic chunking strategy (not naive character splits)
-- Embedding pipeline with deterministic caching
-- Hybrid search combining BM25 + vector similarity
-- Reciprocal Rank Fusion for result merging
-- Cross-encoder reranking for top-K results
-- Context injection into LLM prompts with citations
+- Reciprocal Rank Fusion for result merging ⏳
+- Context injection into LLM prompts with citations ⏳
 
 **Multi-perspective evidence:**
 
-- `docs/explorations/01-search.md` ⏳ — Three search approaches compared with benchmarks
+- `docs/explorations/01-search.md` ⏳ — Three search approaches compared with benchmarks; Approach A measured, A+ / B / C pending
 
 ---
 
@@ -285,10 +293,13 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/src/modules/ai/cache/` ⏳ — Multi-layer caching
 - `docs/performance/ai-cost-benchmarks.md` ⏳
 - `apps/api/src/modules/reviews/answer-evaluation.service.ts` — Every Gemini call logged to `AICallLog` (tokens, costUsd, latency, success) on both success and failure paths
+- `docs/adr/0017-generation-model-gemini-3-5-flash-lite.md` — the free tier fell from the PRD's claimed 1500 req/day to 20, which sizes the problem: 2 generation calls per article and 1 per graded answer meant ~10 articles per day across all users
 
 **What to look for:**
 
 - Cost tracked per call in `AICallLog` table
+- The correction worth reading: the cost constants carried `gemini-2.0-flash` prices while the code called `gemini-2.5-flash`, so every row before commit `ac51d62` understates cost ~4x on input and ~8x on output. There is no honest backfill, because the rows do not record which model answered — Exploration 3 takes its baseline from after that commit and says so
+- Thinking tokens bill as output, so suppressing them is a cost decision and not a quality one (`ThinkingLevel.MINIMAL`; `thinkingBudget: -1` spent 244 thinking tokens on a 9-token prompt)
 - Content hash for deduplication (same article URL → reuse processing)
 - Permanent embedding cache (deterministic given input)
 - Response caching for common prompt patterns
@@ -304,7 +315,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 
 ### Skill: Multi-Provider AI Architecture
 
-**Status:** ✅ Evidenced
+**Status:** 🟡 Partially evidenced — the abstraction exists and is used, but only ever by one vendor. Second live provider in Phase 8 (Exploration 3)
 
 **Evidence locations:**
 
@@ -312,14 +323,15 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/src/modules/ai/providers/gemini.provider.ts` — Gemini implementation
 - `apps/api/src/modules/ai/providers/gemini-embedding.provider.ts` — Gemini implementation
 - `apps/api/src/modules/ai/ai-orchestrator.service.ts` — Routes calls per operation
+- `docs/adr/0017-generation-model-gemini-3-5-flash-lite.md` — swapping the generation model touched one `MODEL` constant and no consumer, which is the abstraction doing its job
 
 **What to look for:**
 
 - Clean interface independent of any specific provider
-- Easy to add new providers (Claude, local models) without changing consumers
-- Configuration-driven provider selection
 - Consistent error handling across providers
 - Cost tracking abstracted to provider level
+- The honest gap: `openai.provider.ts` has zero references anywhere, so nothing proves a second vendor fits the interface. Until Exploration 3 wires one, "provider-agnostic" is a design claim, not a measured property
+- The second honest gap: no integration test calls a provider against the live API. That is how `thinkingBudget: 0`, invalid on `gemini-3.5-flash-lite`, broke answer grading while the unit suite stayed green — every provider is mocked (ADR-0017)
 
 ---
 
@@ -363,21 +375,22 @@ fc.assert(
 
 ### Skill: Integration Testing with Testcontainers
 
-**Status:** ⏳ Planned for Phase 1
+**Status:** ✅ Evidenced (Phase 6 PR 1 — PostgreSQL harness; Redis for queue tests still ⏳ Phase 7)
 
 **Evidence locations:**
 
-- `apps/api/test/integration/` — All integration tests
-- `apps/api/test/setup/testcontainers.ts` — Container management
-- `apps/api/test/integration/articles.integration-spec.ts` ⏳
+- `apps/api/test/integration-setup.ts` — one `pgvector/pgvector:pg16` container per run, started in Vitest `globalSetup` and handed to the suites via `TestProject.provide` / `inject`
+- `apps/api/vitest.integration.config.ts` — `fileParallelism: false`, because one container means one shared database
+- `apps/api/test/db.ts` — truncation between suites; table names come from `pg_tables`, which is why `$executeRawUnsafe` is correct here and nowhere else
+- `apps/api/src/infrastructure/persistence/prisma.int-spec.ts` — repository SQL against real PostgreSQL
+- `apps/api/test/benchmark/search-benchmark.int-spec.ts` — the Exploration 1 harness runs on the same container
 
 **What to look for:**
 
-- Real PostgreSQL containers, not mocks
-- Real Redis containers for queue tests
-- Container cleanup between tests
-- Realistic test data setup
-- Tests for cross-user data isolation (security-critical)
+- Real PostgreSQL with pgvector, not mocks — the image is chosen for the extension, so vector SQL is exercised rather than stubbed
+- `globalSetup` over per-file setup: booting Postgres per file costs more than the tests
+- The guards in `test/benchmark/seed.ts`: a judged article missing from the corpus throws, and so does a corpus whose article count no longer matches `judgedAgainstArticleCount` — a benchmark that silently shrinks its own query set reports better numbers than it earned
+- Repository specs that still mock `$queryRaw` are listed as debt, not claimed as covered
 
 ---
 
@@ -753,7 +766,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 
 ### Skill: Architecture Decision Records (ADRs)
 
-**Status:** ⭐ Strong evidence (16 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurrence edges, concept similarity vector, markdown content format, orphan concept cleanup, cross-aggregate reference validation, gamification layer, highlight anchoring, note-concept tagging)
+**Status:** ⭐ Strong evidence (17 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurrence edges, concept similarity vector, markdown content format, orphan concept cleanup, cross-aggregate reference validation, gamification layer, highlight anchoring, note-concept tagging, generation model move)
 
 **Evidence locations:**
 
@@ -925,5 +938,7 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-11-28    | Phase 5 PR 3 — highlights (PRD 6.6). Anchoring in Markdown source offsets via hast `position.start.offset`, one rehype plugin serving both rendering and selection capture; ADR-0015. Property-Based Testing expanded to the frontend. ADR skill ✅ → ⭐ (15 ADRs).                                                                                                                                                                                      |
 | 2026-11-30    | Phase 5 PR 4 — note-to-concept tagging with AI suggestions. pgvector ranking of the note's own embedding against the article's concepts; `LinkSource` finally uses all three states, making suggestion precision measurable. Fixed `replaceUserTags()`, merged in PR 2, which made a suggestion impossible to confirm or reject. First notes page. ADR-0016 (16 ADRs).                                                                                   |
 | 2026-11-30    | Phase 5 PR 5 — notes UI completed (composer for standalone notes, inline edit, two-step delete, filtered links from concepts and articles). Paid four recorded frontend debts; the `errorCodeOf` retrofit surfaced a live bug — `login/page.tsx` used the key `erros.invalidCredentials`, so a failed sign-in rendered a broken string. `ArticleContent` renamed to `MarkdownContent`. No ADR: every decision followed the API settled in PR 2 and PR 4. |
+
+| 2026-12-02 | Phase 6 PR 1 — Exploration 1 harness. Testcontainers ⏳ → ✅ (one pgvector container per run via Vitest `globalSetup`). FTS query extracted behind a `Retriever` seam so the benchmark measures shipped code; RAG ⏳ → 🟡 with hand-written metrics, a 48-article clustered corpus and 48 judged queries. Approach A measured: keyword MRR 1.000, paraphrase 0.000 (16 of 17 return zero rows), diagnosed as `plainto_tsquery`'s AND conjunction, so `websearch_to_tsquery` must be measured before Approach B. Generation model moved to `gemini-3.5-flash-lite` after the 2.5 free tier fell to 20 req/day and the 2.5 models were retired; ADR-0017 (17 ADRs). Multi-Provider AI ✅ → 🟡, deliberately: `openai.provider.ts` has zero references, and no test calls a provider against the live API — which is why `thinkingBudget: 0` broke answer grading on a green suite. |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]

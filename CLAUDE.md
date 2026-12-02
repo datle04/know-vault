@@ -8,7 +8,7 @@ This file provides guidance to Claude Code when working on the KnowVault project
 
 **KnowVault** — Personal learning operating system for developers. Save technical articles → AI extracts concepts and generates questions → Spaced repetition + concept graph → Long-term retention.
 
-**Stack:** Next.js 14 (App Router) + NestJS 10 + Prisma + PostgreSQL with pgvector (Neon) + BullMQ + Redis (Upstash) + Gemini Flash + Gemini text-embedding-004
+**Stack:** Next.js 14 (App Router) + NestJS 10 + Prisma + PostgreSQL with pgvector (Neon) + BullMQ + Redis (Upstash) + Gemini 3.5 Flash-Lite + gemini-embedding-001
 
 **Structure:** pnpm monorepo — `apps/web`, `apps/api`, `apps/extension`, `packages/shared`.
 
@@ -143,8 +143,8 @@ If deviating, write an ADR documenting the deviation reason.
 | ORM                | Prisma 6.x (latest stable) | Type-safe, migration management, pgvector verified |
 | Backend framework  | NestJS                     | DDD-friendly, module-based, DI container           |
 | Frontend framework | Next.js 14 App Router      | Modern React patterns                              |
-| AI generation      | Gemini Flash               | 1500 free req/day handles MVP scale                |
-| AI embeddings      | Google text-embedding-004  | Free tier, 768 dims, same API key as Gemini        |
+| AI generation      | Gemini 3.5 Flash-Lite      | ~500 free req/day; see ADR-0017                    |
+| AI embeddings      | gemini-embedding-001       | Free tier, 768 dims, same API key as Gemini        |
 | Auth               | Custom JWT in NestJS       | Demonstrates auth implementation skills            |
 | Queue              | BullMQ + Upstash Redis     | Production-grade async patterns                    |
 | Package manager    | pnpm with workspaces       | Disk efficient, monorepo support                   |
