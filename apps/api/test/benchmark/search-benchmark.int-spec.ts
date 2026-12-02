@@ -1,7 +1,7 @@
 /* eslint-disable no-console -- a benchmark's numbers are its output */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
-import type { PrismaClient } from '@prisma/client';
+import { type PrismaClient } from '@prisma/client';
 import { FtsRetriever } from '../../src/common/retrieval/fts.retriever.js';
 import {
   mean,
@@ -30,6 +30,21 @@ const REPORT_DIR = new URL(
 
 let prisma: PrismaClient;
 let queries: BenchmarkQuery[];
+
+const FTS_INDEX = 'Article_fts_idx';
+
+// DDL cannot be parameterized; the identifier is a constant here, not input.
+async function dropFtsIndex() {
+  await prisma.$executeRawUnsafe(`DROP INDEX IF EXISTS "${FTS_INDEX}"`);
+}
+
+async function createFtsIndex() {
+  await prisma.$executeRawUnsafe(
+    `CREATE INDEX IF NOT EXISTS "${FTS_INDEX}" ON "Article"
+     USING GIN (to_tsvector('english', title || ' ' || content))`,
+  );
+  await prisma.$executeRawUnsafe('ANALYZE "Article"');
+}
 
 async function measure(retriever: Retriever) {
   const rows = [];
@@ -67,6 +82,7 @@ async function measure(retriever: Retriever) {
     ndcg: Object.fromEntries(
       K_VALUES.map((k) => [k, mean(results.map((r) => ndcgAt(k, r)))]),
     ),
+    emptyResults: rows.filter((r) => r.result.ranked.length === 0).length,
     latencyMs: {
       // p50 and p95 over this query set: a mean hides the tail that users feel.
       p50: latencies[Math.floor(latencies.length * 0.5)],
@@ -100,7 +116,9 @@ describe('search benchmark', () => {
     await prisma?.$disconnect();
   });
 
-  it('measures Approach A (PostgreSQL FTS)', async () => {
+  it('measures Approach A (PostgreSQL FTS, sequential scan)', async () => {
+    // Approach A was measured before the index existed; drop it to match.
+    await dropFtsIndex();
     const report = await measure(new FtsRetriever(prisma));
 
     await mkdir(REPORT_DIR, { recursive: true });
@@ -122,5 +140,37 @@ describe('search benchmark', () => {
     // A harness that measures nothing would still write a tidy report of zeros.
     expect(report.queryCount).toBeGreaterThan(0);
     expect(report.recall[10]).toBeGreaterThan(0);
+  }, 120_000);
+
+  it('measures Approach A+ (GIN index, AND and OR query modes)', async () => {
+    await createFtsIndex();
+
+    const variants = [
+      await measure(new FtsRetriever(prisma, 'all')),
+      await measure(new FtsRetriever(prisma, 'any')),
+    ];
+
+    await mkdir(REPORT_DIR, { recursive: true });
+    await writeFile(
+      new URL('01-search-fts-plus.json', REPORT_DIR),
+      `${JSON.stringify({ measuredAt: new Date().toISOString(), variants }, null, 2)}\n`,
+      'utf8',
+    );
+
+    console.table(
+      Object.fromEntries(
+        variants.map((v) => [
+          v.retriever,
+          {
+            mrr: v.mrr.toFixed(3),
+            'recall@10': v.recall[10]?.toFixed(3),
+            empty: v.emptyResults,
+            'p95 ms': v.latencyMs.p95?.toFixed(1),
+          },
+        ]),
+      ),
+    );
+
+    for (const v of variants) expect(v.recall[10]).toBeGreaterThan(0);
   }, 120_000);
 });
