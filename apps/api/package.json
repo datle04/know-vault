@@ -30,7 +30,8 @@
     "cleanup:orphan-concepts": "tsx scripts/cleanup-orphan-concepts.ts",
     "test:int": "vitest run --config ./vitest.integration.config.ts",
     "benchmark:corpus": "tsx scripts/generate-benchmark-corpus.ts",
-    "benchmark:embed": "tsx scripts/generate-benchmark-embeddings.ts"
+    "benchmark:embed": "tsx scripts/generate-benchmark-embeddings.ts",
+    "benchmark:rerank": "tsx scripts/benchmark-rerank.ts"
   },
   "dependencies": {
     "@google/genai": "^2.10.0",
