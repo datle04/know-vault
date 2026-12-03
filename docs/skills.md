@@ -196,7 +196,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 
 ### Skill: RAG (Retrieval-Augmented Generation)
 
-**Status:** 🟡 Partially evidenced (Phase 6 PR 1-2 — lexical retrieval measured and then improved on the measurement; vector, hybrid and rerank still ⏳ Phase 6 PR 3-4)
+**Status:** ✅ Evidenced (Phase 6 PR 1-5 — lexical, vector, hybrid and LLM rerank each measured on the same judged corpus; the search endpoint itself is still ⏳ Phase 6 PR 6)
 
 **Evidence locations:**
 
@@ -212,7 +212,17 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `docs/explorations/data/01-search-fts.json` — the Approach A numbers
 - `docs/explorations/data/01-search-fts-plus.json` — Approach A+ as three variants measured in one run, so the index and the query-mode change are attributable separately
 - `apps/api/src/common/retrieval/fts.retriever.ts` — `mode: 'all' | 'any'`; the `any` branch flips the implicit AND on `websearch_to_tsquery`'s parsed output rather than building a tsquery from the raw input, which keeps it escaped and parameterised
-- `apps/api/src/modules/search/` ⏳ — hybrid search
+- `apps/api/scripts/generate-benchmark-embeddings.ts` + `apps/api/test/benchmark/embeddings.json` — 112 chunk vectors and 48 query vectors committed, so the benchmark measures SQL and never calls the embedding API
+- `apps/api/src/common/retrieval/vector.retriever.ts` — Approach B, `mode: 'exact' | 'ann'`; both branches hoist the query vector into `WITH q AS (SELECT $vector::vector AS v)` so a 768-float literal is bound once instead of re-parsed per row
+- `apps/api/src/common/retrieval/rrf.ts` — Reciprocal Rank Fusion as a pure function, `score(d) = Σ wᵢ/(k + rankᵢ(d))`, with per-list weights
+- `apps/api/src/common/retrieval/rrf.spec.ts` — unit tests plus fast-check properties: scores descend, the result does not depend on the order the lists are passed in, every score is bounded by `lists.length / (k + 1)`, and promoting an id never lowers its score
+- `apps/api/src/common/retrieval/hybrid.retriever.ts` — Approach C, composing the two retrievers at `depth = max(3 × limit, 30)` and fusing their ranks
+- `apps/api/src/modules/ai/prompt-templates/rerank-results.v1.ts` — the reranker prompt, returning a permutation of opaque candidate labels
+- `apps/api/scripts/benchmark-rerank.ts` — the rerank measurement: two excerpt strategies, three runs each, resumable on `<run>:<queryId>` because 288 calls on a free tier will meet a 429
+- `docs/explorations/data/01-search-vector.json` — Approach B as exact and ANN, carrying the `EXPLAIN (ANALYZE)` plans with the vector literal redacted
+- `docs/explorations/data/01-search-hybrid.json` — four RRF configurations measured in one run
+- `docs/explorations/data/01-search-rerank.json` — 288 rerank calls: 2 excerpt strategies × 3 runs × 48 queries
+- `apps/api/src/modules/search/` ⏳ — the endpoint that will ship the chosen retriever
 
 **What to look for:**
 
@@ -224,25 +234,33 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `emptyResults` was added to the report because Approach A's actual failure — 20 of 48 queries returning nothing at all — is invisible in MRR, which averages those zeros into a respectable-looking 0.552
 - The index is reported as a trade-off, not a win: it is near-worthless in `any` mode (p50 36.5 ms against 1.7 ms) because almost every row matches one lexeme, so production is deliberately left on `all` until the Exploration 1 ADR decides
 - Semantic chunking strategy (not naive character splits)
-- Reciprocal Rank Fusion for result merging ⏳
+- Reciprocal Rank Fusion for result merging — rank-based, so `ts_rank` and cosine never need a shared scale; k=60 is the Cormack et al. default and k=10 measured better on this corpus
+- A measured number is only as good as the harness: "ANN is slower than exact" was never published, because `EXPLAIN (ANALYZE)` reported 0.37 ms server time against 11.0 ms measured. The query vector was inlined twice and paid for per row; binding it once took both branches to 1.0 ms with byte-identical rankings
+- Unweighted RRF scores _below_ pure vector (MRR 0.915 against 0.927). Down-weighting the lexical side to a quarter keeps FTS's presence signal — the thing that rescues `pending list` — while discarding most of its ordering signal, which is noise in OR mode: MRR 0.934
+- Approach C's advantage over B is stated at its real size: one query of 48 on recall plus 0.007 MRR, bought with 33 ms against 1.1 ms
+- Rerank candidates are labelled `[1]..[10]` rather than by id, because an id like `art-gin-index` contains the answer and would inflate every number measured with it
+- The rerank excerpt is the chunk the retriever actually scored, not the first 300 characters of the article. With the article head, keyword MRR fell to 0.902 — the decisive terms sit at offsets 2115 and 2624, outside the window, so the model ranked on plausibility; with the nearest chunk it is 1.000 and `q-kw-02` goes from rank 7 to rank 1
+- `temperature: 0` is not deterministic: 44 of 48 queries come back in a different order across three runs. What the nearest chunk changes is where that instability lands — the first relevant document holds its rank, so MRR stdev is 0.000, while the article head gives keyword MRR a stdev of 0.019, wider than the differences being ranked
+- A 7,000-token prompt returns a non-permutation on 3 of 144 calls against 0 of 144 for the short one; the fallback keeps the baseline order and still counts the query, so the reported gain includes the reranker's own failures
 - Context injection into LLM prompts with citations ⏳
 
 **Multi-perspective evidence:**
 
-- `docs/explorations/01-search.md` ⏳ — Three search approaches compared with benchmarks; A and A+ measured, B / C pending
+- `docs/explorations/01-search.md` ⏳ — the write-up lands in Phase 6 PR 6; A, A+, B, C and rerank are all measured and their reports are committed under `docs/explorations/data/`
 
 ---
 
 ### Skill: Vector Search (pgvector)
 
-**Status:** 🟡 Partially evidenced (Phase 4 — concept similarity via pgvector `<=>`; Phase 5 — text-to-concept suggestion; article semantic search in Phase 6)
+**Status:** 🟡 Partially evidenced (Phase 4 — concept similarity; Phase 5 — text-to-concept suggestion; Phase 6 PR 3 — article semantic search measured against lexical retrieval). Index configuration is still unevidenced, deliberately: see below
 
 **Evidence locations:**
 
 - `apps/api/prisma/schema.prisma` — Vector columns with `vector(768)` type
-- `apps/api/src/modules/search/semantic-search.service.ts` ⏳
+- `apps/api/src/common/retrieval/vector.retriever.ts` — article semantic search: chunk-level `<=>` reduced to an article score with `1 - MIN(distance)`, so a long article does not win by having more chunks
+- `apps/api/prisma/migrations/20261202120000_article_chunk_hnsw_index/migration.sql` — HNSW over `vector_cosine_ops`, hand-written because Prisma cannot model an index on an `Unsupported` column
 - `apps/api/prisma/migrations/` — Migration adding pgvector extension
-- `docs/performance/vector-search-benchmarks.md` ⏳
+- `docs/explorations/data/01-search-vector.json` — exact and ANN measured side by side, with both query plans committed
 - `findGraph` semantic edges — all-pairs pgvector similarity above a threshold, added only for pairs co-occurrence misses, so the graph shows what the semantic layer adds
 - `prisma-concept.repository.ts` `findNearestToVector()` — arbitrary-text-to-concept ranking: the query vector is a parameter, so the repository stays free of any AI dependency
 - `apps/api/src/modules/notes/note-concept-suggester.service.ts` — the note side of that query: embed, rank the note article's concepts first, widen only when that returns nothing
@@ -251,7 +269,11 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 
 - pgvector extension enabled correctly
 - Use of `<=>` operator for cosine distance
-- No vector index exists yet — neither `Concept.embedding` nor `ArticleChunk.embedding` has one, so every similarity query is a brute-force scan. HNSW lands with Approach B in Phase 6 PR 3; until then this skill's index dimension is unevidenced
+- The HNSW index exists and is provably unused: both Approach B plans are a `Seq Scan` at 112 chunks, where a sequential scan costs 23, so the planner would not pick it even for a query shaped to allow it. `exact` and `ann` are therefore indistinguishable (p50 1.0 ms each). The index ships for the production scale target and the report says plainly that nothing here proves it works — `Concept.embedding` still has no index at all
+- ANN cannot be filtered by `userId` and keep the index: HNSW only serves `ORDER BY embedding <=> v LIMIT k` directly on the table, and the join to `Article` pushes the sort above the scan. Dropping the join would let another user's chunks consume the candidate budget, which is a correctness bug rather than a tuning choice — the classic ANN-with-filter problem, recorded instead of papered over
+- The query vector is bound once in a CTE, never interpolated into a row expression; the measured difference was 11.0 ms against 1.0 ms for identical rankings
+- `taskType` is unused: `gemini-embedding-001` accepts `RETRIEVAL_DOCUMENT` and `RETRIEVAL_QUERY`, chunks and queries are embedded identically, and adopting it would move the vector space and force a backfill of every stored `Concept.embedding`
+- Matryoshka truncation to 768 dimensions leaves vectors off unit norm (~0.575); harmless here only because `<=>` is scale-invariant
 - Embedding dimension matched to model (768 for `gemini-embedding-001`)
 - Query patterns: WHERE userId AND ORDER BY embedding distance
 - Cache hit ratio tracking for embeddings
@@ -272,6 +294,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/src/modules/ai/prompt-templates/extract-concept.v2.ts` — Iteration after evaluation
 - `apps/api/src/modules/ai/evaluation/` — AI quality evaluation framework
 - `apps/api/src/modules/ai/prompt-templates/evaluate-answer.v1.ts` — Grades a free-text answer to an SM-2 quality; `parseResponse` strips fences, rounds, and clamps to 0-5 (untrusted LLM output containment)
+- `apps/api/src/modules/ai/prompt-templates/rerank-results.v1.ts` — reorders retrieved results; the template returns labels and leaves the permutation check to the caller, which is the only party that knows how many candidates were sent
 
 **What to look for:**
 
@@ -281,6 +304,8 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - Few-shot examples in advanced prompts
 - JSON schema enforcement for structured outputs
 - Output parsers handling LLM response variations
+- Identifiers are kept out of a prompt when they carry the answer: rerank candidates are numbered, because `art-gin-index` in a prompt about GIN indexes is a leak, not an input
+- The same prompt measured three times gives three different orders, so a prompt change worth under ~0.02 MRR cannot be distinguished from run-to-run noise without repeated runs
 - Evaluation framework comparing prompt versions
 
 **Related explorations:**
@@ -300,6 +325,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `docs/performance/ai-cost-benchmarks.md` ⏳
 - `apps/api/src/modules/reviews/answer-evaluation.service.ts` — Every Gemini call logged to `AICallLog` (tokens, costUsd, latency, success) on both success and failure paths
 - `docs/adr/0017-generation-model-gemini-3-5-flash-lite.md` — the free tier fell from the PRD's claimed 1500 req/day to 20, which sizes the problem: 2 generation calls per article and 1 per graded answer meant ~10 articles per day across all users
+- `docs/explorations/data/01-search-rerank.json` — a feature priced before it shipped: reranking costs $0.00225 and 850 ms per search against $0 and 33 ms for SQL, on a quota of ~500 generation calls a day shared with the pipeline. The 0.046 MRR it buys is real and measured; whether it is affordable is a separate question, and the ADR answers it with these numbers rather than a guess
 
 **What to look for:**
 
@@ -311,6 +337,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - Response caching for common prompt patterns
 - Batch processing where API supports it
 - Token counting before sending requests
+- Prompt size is a cost lever with a quality edge: the rerank excerpt had to grow from 300 characters to a full ~3,800-character chunk (805 to 7,059 input tokens, 6.4x) to stop the model guessing, so the cheaper prompt was also the wrong one
 - Cost dashboards showing optimization impact
 
 **Multi-perspective evidence:**
@@ -353,6 +380,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/src/domain/review/sm2.service.spec.ts` — 6 example-based + 5 property-based tests (fast-check)
 - `apps/api/src/domain/highlight/highlight-range.vo.spec.ts` — half-open interval algebra: overlap is symmetric, reflexive, and false for separated **or merely adjacent** ranges
 - `apps/web/src/lib/markdown/highlight-segments.spec.ts` — splitting a text node at highlight boundaries always covers the node exactly, in order, with no empty segment
+- `apps/api/src/common/retrieval/rrf.spec.ts` — rank fusion: scores descend, the result is independent of the order the ranked lists are passed in, every score lies in `(0, lists.length / (k + 1)]`, and promoting an id in one list never lowers its fused score
 - `apps/api/src/domain/concept/knowledge-graph.service.spec.ts` ⏳ (later in Phase 4)
 
 **What to look for:**
@@ -365,6 +393,8 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `highlight-range.vo.spec.ts` `arbDisjointPair` — the generator produces `gap === 0` regularly, so the adjacency boundary is sampled on purpose; changing the overlap predicate from `<` to `<=` turns it red
 - `highlight-segments.spec.ts` — a property chosen so that a rendering bug cannot hide: if segments ever fail to tile the node, characters would be lost or duplicated on screen
 - "contains implies overlaps" uses an `if` rather than `fc.pre`, because independently generated ranges rarely satisfy the premise and a precondition would discard nearly every sample
+- `rrf.spec.ts` asserts order-independence, which is the property that makes fusion safe to parallelise — `Promise.all` over the two retrievers may resolve either way round
+- The monotonicity property (promoting an id never lowers its score) is the one that would catch a sign error or an off-by-one in `k + index + 1`, which example-based tests on three ids would pass over
 
 **Example property:**
 
@@ -948,5 +978,11 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-12-02 | Phase 6 PR 1 — Exploration 1 harness. Testcontainers ⏳ → ✅ (one pgvector container per run via Vitest `globalSetup`). FTS query extracted behind a `Retriever` seam so the benchmark measures shipped code; RAG ⏳ → 🟡 with hand-written metrics, a 48-article clustered corpus and 48 judged queries. Approach A measured: keyword MRR 1.000, paraphrase 0.000 (16 of 17 return zero rows), diagnosed as `plainto_tsquery`'s AND conjunction, so `websearch_to_tsquery` must be measured before Approach B. Generation model moved to `gemini-3.5-flash-lite` after the 2.5 free tier fell to 20 req/day and the 2.5 models were retired; ADR-0017 (17 ADRs). Multi-Provider AI ✅ → 🟡, deliberately: `openai.provider.ts` has zero references, and no test calls a provider against the live API — which is why `thinkingBudget: 0` broke answer grading on a green suite. |
 
 | 2026-12-02 | Phase 6 PR 2 — Exploration 1 Approach A+. GIN expression index: AND-mode p50 43.4 ms → 1.7 ms, p95 barely moved. `mode: 'any'` flips the implicit AND: MRR 0.552 → 0.837, R@10 0.521 → 0.958, empty results 20/48 → 0/48, paraphrase R@10 0.000 → 0.882. Recorded that the planned `websearch_to_tsquery` fix was wrong (identical output to `plainto_tsquery`). Vector Search what-to-look-for corrected: no HNSW index exists yet, and the embedding model is `gemini-embedding-001`, not `text-embedding-004`. |
+
+| 2026-12-02 | Phase 6 PR 3 — Exploration 1 Approach B. 112 chunk and 48 query vectors committed, so the benchmark measures SQL and never the embedding API. Vector retrieval beats the best lexical variant on every metric: MRR 0.837 → 0.927, R@10 0.958 → 0.979, p50 37.1 ms → 1.1 ms. "ANN is slower than exact" was caught before publication — `EXPLAIN (ANALYZE)` showed 0.37 ms server time against 11.0 ms measured, because the query vector was inlined twice and paid for per row; binding it once gave 1.0 ms for both with identical rankings. HNSW shipped but recorded as unevidenced: both plans are a `Seq Scan` at 112 chunks. |
+
+| 2026-12-02 | Phase 6 PR 4 — Exploration 1 Approach C. RRF as a pure function with fast-check properties (order-independence, bounded score, monotonicity); `HybridRetriever` composes the two sides. Unweighted fusion scores _below_ pure vector (0.915 against 0.927), because OR-mode lexical noise demotes correct results; down-weighting the lexical side to a quarter gives MRR 0.934, R@10 1.000. The win over B is stated at its real size — one query of 48 plus 0.007 MRR, for 33 ms against 1.1 ms. Property-Based Testing evidence expanded. |
+
+| 2026-12-03 | Phase 6 PR 5 — LLM rerank measured, RAG 🟡 → ✅. `rerank-results.v1` with opaque candidate labels, because an id like `art-gin-index` would hand the model the answer. The first harness sent 300 characters and appeared to damage keyword queries (MRR 0.955 → 0.902); the decisive terms sit at offsets 2115 and 2624, so the model was guessing. Sending the chunk the retriever actually scored gives keyword MRR 1.000 and total MRR 0.979. Three runs per strategy showed `temperature: 0` is not deterministic — 44 of 48 orders differ — but with real evidence in the prompt the instability stays below the rank that decides the metric (stdev 0.000 against 0.019). Priced at $0.00225 and 850 ms a search, which is what the ADR will weigh. |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]
