@@ -31,3 +31,5 @@ export interface AIProvider {
 
 export const AI_GENERATION_PROVIDER = 'AI_GENERATION_PROVIDER';
 export const AI_EMBEDDING_PROVIDER = 'AI_EMBEDDING_PROVIDER';
+/** The embedding provider with a persistent cache in front. ADR-0019. */
+export const CACHED_EMBEDDING_PROVIDER = 'CACHED_EMBEDDING_PROVIDER';

@@ -4,7 +4,7 @@ import { ArticlesService } from './articles.service.js';
 import { ArticleProcessorService } from './article-processor.service.js';
 import { AiModule } from '../ai/providers/ai.module.js';
 import {
-  AI_EMBEDDING_PROVIDER,
+  CACHED_EMBEDDING_PROVIDER,
   type AIProvider,
 } from '../ai/providers/ai-provider.interface.js';
 import { ARTICLE_REPOSITORY } from '../../domain/article/article.repository.js';
@@ -40,7 +40,7 @@ const RRF_WEIGHTS = [1, 4] as const;
           RRF_WEIGHTS,
           new Logger(HybridRetriever.name),
         ),
-      inject: [PrismaService, AI_EMBEDDING_PROVIDER],
+      inject: [PrismaService, CACHED_EMBEDDING_PROVIDER],
     },
     // Bind the domain interface to its Prisma implementation (Exploration 4-B).
     { provide: ARTICLE_REPOSITORY, useClass: PrismaArticleRepository },

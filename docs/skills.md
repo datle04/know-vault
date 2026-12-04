@@ -332,7 +332,9 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 **Evidence locations:**
 
 - `apps/api/src/modules/ai/cost-tracking/` ⏳
-- `apps/api/src/modules/ai/cache/` ⏳ — Multi-layer caching
+- `apps/api/src/modules/ai/providers/caching-embedding.provider.ts` — a persistent cache in front of the embedding provider, keyed on `sha256(exact text) + model`. Written up in ADR-0019, which opens by stating that it saves no money: `GeminiEmbeddingProvider` returns `costUsd: 0` because embeddings are free tier, so what repetition costs is request quota and user-visible latency
+- `apps/api/src/infrastructure/persistence/prisma-embedding-cache.store.ts` — the store behind it; `get` is one `UPDATE … RETURNING` so recording the hit costs no extra round trip, which is what makes the hit rate measurable at all
+- `apps/api/src/modules/ai/cache/` ⏳ — layered generation caching, Phase 8
 - `docs/performance/ai-cost-benchmarks.md` ⏳
 - `apps/api/src/modules/reviews/answer-evaluation.service.ts` — Every Gemini call logged to `AICallLog` (tokens, costUsd, latency, success) on both success and failure paths
 - `docs/adr/0017-generation-model-gemini-3-5-flash-lite.md` — the free tier fell from the PRD's claimed 1500 req/day to 20, which sizes the problem: 2 generation calls per article and 1 per graded answer meant ~10 articles per day across all users
@@ -344,7 +346,9 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - The correction worth reading: the cost constants carried `gemini-2.0-flash` prices while the code called `gemini-2.5-flash`, so every row before commit `ac51d62` understates cost ~4x on input and ~8x on output. There is no honest backfill, because the rows do not record which model answered — Exploration 3 takes its baseline from after that commit and says so
 - Thinking tokens bill as output, so suppressing them is a cost decision and not a quality one (`ThinkingLevel.MINIMAL`; `thinkingBudget: -1` spent 244 thinking tokens on a 9-token prompt)
 - Content hash for deduplication (same article URL → reuse processing)
-- Permanent embedding cache (deterministic given input)
+- The scoping decision is the interesting part of ADR-0019: "cache embeddings" sounds like one decision but is two. `ArticleChunk.embedding` and `Concept.embedding` are already caches — a column on the aggregate that owns the text — so a second copy would write every chunk vector twice for a hit rate near zero. Only the transient callers (a search query, note-suggestion text) have nowhere to put a vector, and those are exactly the ones that repeat
+- No TTL and no eviction, because the function is deterministic in `(text, model)` and the model name is part of the key: a model change is a different row, not a stale one. The honest cost is a table nobody is watching, recorded as such in the ADR
+- The key is the exact text, deliberately unnormalised. A normaliser is a second place where two callers can disagree about what "the same text" means, and changing it later invalidates every vector already stored
 - Response caching for common prompt patterns
 - Batch processing where API supports it
 - Token counting before sending requests
@@ -374,6 +378,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - Clean interface independent of any specific provider
 - Consistent error handling across providers
 - Cost tracking abstracted to provider level
+- The interface is load-bearing in a second way: `CachingEmbeddingProvider` is a decorator, not a subclass or a service wrapper, so the cache is a provider like any other and consumers that inject `CACHED_EMBEDDING_PROVIDER` cannot tell. Two tokens for one vendor is what lets the pipeline keep the raw provider while search gets the cached one (ADR-0019)
 - The honest gap: `openai.provider.ts` has zero references anywhere, so nothing proves a second vendor fits the interface. Until Exploration 3 wires one, "provider-agnostic" is a design claim, not a measured property
 - The second honest gap: no integration test calls a provider against the live API. That is how `thinkingBudget: 0`, invalid on `gemini-3.5-flash-lite`, broke answer grading while the unit suite stayed green — every provider is mocked (ADR-0017)
 
@@ -432,6 +437,7 @@ fc.assert(
 - `apps/api/src/infrastructure/persistence/prisma.int-spec.ts` — repository SQL against real PostgreSQL
 - `apps/api/test/benchmark/search-benchmark.int-spec.ts` — the Exploration 1 harness runs on the same container
 - `apps/api/src/modules/articles/articles-search.int-spec.ts` — the shipped search path end to end: `HybridRetriever` over real SQL, then the same thing through `ArticlesService.findAll` with a Nest testing module
+- `apps/api/src/infrastructure/persistence/prisma-embedding-cache.store.int-spec.ts` — the embedding cache against real PostgreSQL: the `UPDATE … RETURNING` hit path, upsert that preserves the hit counter, and 768 doubles round-tripping exactly
 
 **What to look for:**
 
@@ -441,6 +447,7 @@ fc.assert(
 - Repository specs that still mock `$queryRaw` are listed as debt, not claimed as covered
 - The search fixture uses vectors of the form `[s, 1-s, 0, …]`: cosine against the query is strictly increasing in `s`, so the ranking is decided by construction. Real embeddings would make the test fail when the model changes, which says nothing about the code; equal distances would leave the order to the planner
 - The fixture carries eight filler articles because the first version of the test asserted the wrong thing. With three articles, an irrelevant document still sits at semantic rank 3, where `4/13` outweighs what the weight can discriminate — the filler reproduces the rank-20-to-48 tail the benchmark corpus has
+- The cache fixture embeds `1/3` and `-0.1` on purpose: both are inexact in binary, so the assertion fails if the column is ever changed from `DOUBLE PRECISION[]` to `real[]`. A vector of round numbers would pass either way
 
 ---
 
@@ -775,6 +782,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `apps/api/.env.example` ⏳ — Per-branch connection string patterns (DATABASE_URL vs DIRECT_DATABASE_URL)
 - `README.md` — Neon branch setup instructions (Getting Started section)
 - `.github/workflows/ci.yml` ⏳ — CI uses `test` branch connection strings
+- `apps/api/prisma/migrations/20261204000000_embedding_cache/migration.sql` — hand-written SQL applied with `prisma migrate deploy`, because `prisma migrate dev` cannot run against this dev branch at all (below)
 
 **What to look for:**
 
@@ -783,6 +791,9 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - Migration safety workflow: run against `dev` first, validate, then `test`, then `main`
 - Never running untested migrations against production `main` branch
 - Neon branching as isolation mechanism (replacing Docker volume resets)
+- The failure worth reading: `prisma migrate dev` reports ``Drift detected: [*] Changed the `vector` extension`` and offers to reset the schema. The dev branch has pgvector 0.8.1 installed while Neon now reports 0.8.7 as the default available version, so the shadow database replays `CREATE EXTENSION IF NOT EXISTS "vector"` from the init migration, gets 0.8.7 and compares it against 0.8.1. Accepting the reset would have dropped the 48-article judged corpus Exploration 1 measures against
+- The procedure that replaced it: hand-write the migration SQL, apply it with `prisma migrate deploy` (no shadow database, no drift check), then prove the result with `prisma migrate diff --from-schema-datasource --to-schema-datamodel`. An empty diff for the new table is the evidence the hand-written SQL matches what Prisma would have generated
+- That same diff still prints `DROP INDEX "ArticleChunk_embedding_hnsw_idx"`, because Prisma cannot model an index on an `Unsupported("vector(768)")` column. Piping its output into a migration would silently delete the HNSW index — the drift report is a diagnostic here, never a source of SQL
 
 **Related ADRs:**
 
@@ -816,7 +827,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 
 ### Skill: Architecture Decision Records (ADRs)
 
-**Status:** ⭐ Strong evidence (18 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurrence edges, concept similarity vector, markdown content format, orphan concept cleanup, cross-aggregate reference validation, gamification layer, highlight anchoring, note-concept tagging, generation model move, search architecture)
+**Status:** ⭐ Strong evidence (19 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurrence edges, concept similarity vector, markdown content format, orphan concept cleanup, cross-aggregate reference validation, gamification layer, highlight anchoring, note-concept tagging, generation model move, search architecture, embedding cache)
 
 **Evidence locations:**
 
@@ -838,6 +849,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `docs/adr/0016-note-concept-tagging.md` — vector ranking over a generation prompt for suggestions; documents a defect in already-merged code that made the feature unreachable, and derives the batch-confirmation UI from the API semantics rather than presenting it as a design choice
 - `docs/adr/0017-generation-model-gemini-3-5-flash-lite.md` — a stale PRD row and a retired model family; sizes the free-tier quota against what the pipeline actually spends per article
 - `docs/adr/0018-search-architecture.md` — concludes Exploration 1 against its own measurements: ships hybrid retrieval although pure vector is 30x faster and within the margin 48 queries can resolve, and says so in Alternative A rather than burying it
+- `docs/adr/0019-embedding-cache.md` — opens by removing the obvious justification: the cache saves no money, because embeddings are free tier, so the decision rests on quota and latency. Five alternatives, and the consequences name a table with no eviction policy and a hit rate recorded per row but aggregated nowhere
 - `docs/proposals/GAMIFICATION_PROPOSAL.md` §11 — the audit itself: 12 assumptions checked against the code, 3 found wrong, 2 found already solved
 
 **What to look for:**
@@ -1003,5 +1015,7 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-12-03 | Phase 6 PR 5 — LLM rerank measured, RAG 🟡 → ✅. `rerank-results.v1` with opaque candidate labels, because an id like `art-gin-index` would hand the model the answer. The first harness sent 300 characters and appeared to damage keyword queries (MRR 0.955 → 0.902); the decisive terms sit at offsets 2115 and 2624, so the model was guessing. Sending the chunk the retriever actually scored gives keyword MRR 1.000 and total MRR 0.979. Three runs per strategy showed `temperature: 0` is not deterministic — 44 of 48 orders differ — but with real evidence in the prompt the instability stays below the rank that decides the metric (stdev 0.000 against 0.019). Priced at $0.00225 and 850 ms a search, which is what the ADR will weigh. |
 
 | 2026-12-04 | Phase 6 PR 6 — Exploration 1 shipped and closed. RAG ✅ → ⭐: `SEARCH_RETRIEVER` binds the measured configuration, production FTS leaves `mode: 'all'` (zero rows for 20 of 48 queries). Fusion now fails open, because the semantic side embeds the query over HTTP and a 429 there must degrade search rather than break it. `total` dropped from a search response — fusion has no total, so the old code would have rendered the whole library count for every query; `hasMore` replaces it. Integration test seeds another user's article with an embedding identical to the query vector, the only fixture that can tell a working `userId` filter from an absent one. Found that `apps/api/scripts/` was in neither the typecheck include nor the lint glob, and that `tsc --noEmit` hides TS6059, so adding it passed locally and failed the CI build. ADR-0018 (18 ADRs). |
+
+| 2026-12-04 | Phase 6 PR 7 — query embedding cache. `CACHED_EMBEDDING_PROVIDER` decorates the embedding provider for the two callers whose vectors no table owns; the pipeline keeps the raw token, because `ArticleChunk.embedding` and `Concept.embedding` are already caches. ADR-0019 states up front that this saves no money — embeddings are free tier and `costUsd` is 0 — so the decision is about request quota and latency. Found that `prisma migrate dev` cannot run against the dev branch: Neon moved pgvector's default available version to 0.8.7 while the branch has 0.8.1, so Prisma calls it drift and offers to reset the schema holding the judged corpus; migrations are hand-written SQL applied with `migrate deploy` from here on. 19 ADRs. |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]
