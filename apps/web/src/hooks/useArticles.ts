@@ -37,7 +37,9 @@ export interface ArticleDetail extends Article {
 
 interface ArticleListResponse {
   articles: Article[];
-  total: number;
+  /** Absent for a search: fusion scores every embedded article, so there is no total (ADR-0018). */
+  total?: number;
+  hasMore: boolean;
   page: number;
   limit: number;
 }

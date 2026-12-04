@@ -41,7 +41,9 @@
       "count": "{count} articles",
       "loading": "Loading...",
       "error": "Could not load your library. Please try again.",
-      "aiCostTooltip": "AI processing cost"
+      "aiCostTooltip": "AI processing cost",
+      "searchCount": "{count} results",
+      "searchCountMore": "{count}+ results"
     },
     "reader": {
       "loading": "Loading article...",
