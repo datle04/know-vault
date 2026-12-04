@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
-  AI_EMBEDDING_PROVIDER,
+  CACHED_EMBEDDING_PROVIDER,
   type AIProvider,
 } from '../ai/providers/ai-provider.interface.js';
 import {
@@ -20,7 +20,7 @@ export class NoteConceptSuggester {
   private readonly logger = new Logger(NoteConceptSuggester.name);
 
   constructor(
-    @Inject(AI_EMBEDDING_PROVIDER)
+    @Inject(CACHED_EMBEDDING_PROVIDER)
     private readonly embedder: AIProvider,
     @Inject(CONCEPT_REPOSITORY)
     private readonly concepts: IConceptRepository,

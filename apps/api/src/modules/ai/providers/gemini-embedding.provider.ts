@@ -7,6 +7,9 @@ import type {
   EmbeddingResult,
 } from './ai-provider.interface.js';
 
+/** Matryoshka truncation. The cache and every vector column agree on this. */
+export const EMBEDDING_DIMENSIONS = 768;
+
 @Injectable()
 export class GeminiEmbeddingProvider implements AIProvider {
   readonly name = 'gemini-embedding-001';
@@ -24,7 +27,7 @@ export class GeminiEmbeddingProvider implements AIProvider {
       model: 'gemini-embedding-001',
       contents: text,
       config: {
-        outputDimensionality: 768, // Truncates the vector to 768 dimensions
+        outputDimensionality: EMBEDDING_DIMENSIONS,
       },
     });
 

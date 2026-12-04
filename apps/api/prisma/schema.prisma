@@ -333,3 +333,19 @@ enum JobStatus {
   FAILED
   DELAYED
 }
+
+/// Embeddings that no aggregate owns: search queries and note-suggestion text.
+/// Content-addressed, so it is deliberately not user-scoped — two users with
+/// identical text share one row. See ADR-0019.
+model EmbeddingCache {
+  hash       String   // sha256 of the exact text sent to the model
+  model      String
+  dimensions Int
+  vector     Float[]
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+  hits       Int      @default(0)
+
+  @@id([hash, model])
+  @@index([lastUsedAt])
+}
