@@ -22,3 +22,6 @@ export interface Retriever {
   retrieve(params: RetrievalParams): Promise<RetrievalHit[]>;
   count(params: Omit<RetrievalParams, 'limit' | 'offset'>): Promise<number>;
 }
+
+/** The retriever `/articles?search=` runs. Bound in ArticlesModule per ADR-0018. */
+export const SEARCH_RETRIEVER = 'SEARCH_RETRIEVER';

@@ -25,7 +25,10 @@ import {
   IHighlightRepository,
 } from '../../domain/highlight/highlight.repository.js';
 import { toHighlightResponse } from '../highlights/highlight-response.js';
-import { FtsRetriever } from '@/common/retrieval/fts.retriever.js';
+import {
+  SEARCH_RETRIEVER,
+  type Retriever,
+} from '@/common/retrieval/retriever.js';
 
 @Injectable()
 export class ArticlesService {
@@ -41,7 +44,8 @@ export class ArticlesService {
     // Read-model queries only (list + FTS). Command side goes through the repo
     private readonly prisma: PrismaService,
     private readonly processor: ArticleProcessorService,
-    private readonly fts: FtsRetriever,
+    @Inject(SEARCH_RETRIEVER)
+    private readonly retriever: Retriever,
   ) {}
 
   // Command side: repository + domain entity
@@ -115,7 +119,7 @@ export class ArticlesService {
     const offset = (page - 1) * limit;
 
     if (search) {
-      return this.searchFTS(userId, search, limit, offset);
+      return this.searchArticles(userId, search, limit, offset, page);
     }
 
     const [articles, total] = await this.prisma.$transaction([
@@ -129,74 +133,51 @@ export class ArticlesService {
       this.prisma.article.count({ where: { userId } }),
     ]);
 
-    return { articles, total, page, limit };
+    return {
+      articles,
+      total,
+      hasMore: offset + articles.length < total,
+      page,
+      limit,
+    };
   }
 
-  // Exploration 1 - Approach A: PostgreSQL Full-Text Search
-  // private async searchFTS(
-  //   userId: string,
-  //   query: string,
-  //   limit: number,
-  //   offset: number,
-  // ) {
-  //   const articles = await this.prisma.$queryRaw<ArticleRecord[]>`
-  //           SELECT id, "userId", url, "urlHash", title, author, "siteName",
-  //               "savedAt", status, "wordCount", "readingTimeMin", language, "processedAt"
-  //           FROM "Article"
-  //           WHERE "userId" = ${userId}
-  //               AND to_tsvector('english', title || ' ' || content)
-  //                   @@ plainto_tsquery('english', ${query})
-  //               ORDER BY ts_rank(
-  //                   to_tsvector ('english', title || ' ' || content),
-  //                   plainto_tsquery('english', ${query})
-  //               ) DESC
-  //               LIMIT ${limit} OFFSET ${offset}
-  //       `;
-
-  //   const total = await this.prisma.$queryRaw<[{ count: bigint }]>`
-  //           SELECT COUNT(*) as count FROM "Article"
-  //           WHERE "userId" = ${userId}
-  //               AND to_tsvector('english', title || ' ' || content)
-  //                   @@ plainto_tsquery('english', ${query})
-  //       `;
-
-  //   return {
-  //     articles,
-  //     total: Number(total[0]?.count ?? 0),
-  //     page: Math.floor(offset / limit) + 1,
-  //     limit,
-  //   };
-  // }
-
-  // Exploration 1 - Approach A. The query itself lives in FtsRetriever so the
-  // benchmark measures this exact code path.
-  private async searchFTS(
+  // Exploration 1 Approach C. A fused search has no meaningful total — cosine
+  // scores every embedded article — so one extra row answers hasMore instead.
+  private async searchArticles(
     userId: string,
     query: string,
     limit: number,
     offset: number,
+    page: number,
   ) {
-    const [hits, total] = await Promise.all([
-      this.fts.retrieve({ query, userId, limit, offset }),
-      this.fts.count({ query, userId }),
-    ]);
+    const hits = await this.retriever.retrieve({
+      query,
+      userId,
+      limit: limit + 1,
+      offset,
+    });
 
-    const page = Math.floor(offset / limit) + 1;
-    if (hits.length === 0) return { articles: [], total, page, limit };
+    const hasMore = hits.length > limit;
+    const paged = hits.slice(0, limit);
+    // `total: undefined` keeps one shape for both branches; JSON drops the key.
+    if (paged.length === 0) {
+      return { articles: [], total: undefined, hasMore, page, limit };
+    }
 
     const rows = await this.prisma.article.findMany({
-      where: { id: { in: hits.map((h) => h.id) } },
+      where: { id: { in: paged.map((h) => h.id) } },
       select: this.articleSelect(),
     });
 
-    // findMany does not preserve ts_rank order, so reapply the retriever's.
+    // findMany does not preserve the retriever's ranking, so reapply it.
     const byId = new Map(rows.map((r) => [r.id, r]));
-    const articles = hits.flatMap((h) => {
+    const articles = paged.flatMap((h) => {
       const row = byId.get(h.id);
       return row ? [row] : [];
     });
 
-    return { articles, total, page, limit };
+    return { articles, total: undefined, hasMore, page, limit };
   }
 
   private articleSelect() {
