@@ -89,6 +89,8 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - HTTP status codes used correctly
 - Error responses formatted consistently
 - userId always from JWT via @CurrentUser() — never from request body.
+- A response field is dropped when it cannot be computed honestly: `total` is absent from a search result because fusion has no total, and `hasMore` takes its place (ADR-0018). The unsearched list keeps `total`, where it is a real count
+- `SEARCH_RETRIEVER` is a token bound by factory, not a class injected by type — the shipped retriever is a composition of three objects, so the wiring has to name its parts
 
 ---
 
@@ -196,7 +198,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 
 ### Skill: RAG (Retrieval-Augmented Generation)
 
-**Status:** ✅ Evidenced (Phase 6 PR 1-5 — lexical, vector, hybrid and LLM rerank each measured on the same judged corpus; the search endpoint itself is still ⏳ Phase 6 PR 6)
+**Status:** ⭐ Strong evidence (Phase 6 PR 1-6 — lexical, vector, hybrid and LLM rerank each measured on the same judged corpus, then the measured winner wired into the request path)
 
 **Evidence locations:**
 
@@ -222,7 +224,12 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `docs/explorations/data/01-search-vector.json` — Approach B as exact and ANN, carrying the `EXPLAIN (ANALYZE)` plans with the vector literal redacted
 - `docs/explorations/data/01-search-hybrid.json` — four RRF configurations measured in one run
 - `docs/explorations/data/01-search-rerank.json` — 288 rerank calls: 2 excerpt strategies × 3 runs × 48 queries
-- `apps/api/src/modules/search/` ⏳ — the endpoint that will ship the chosen retriever
+- `apps/api/src/modules/articles/articles.module.ts` — the binding that ships the measured configuration: `HybridRetriever(FtsRetriever 'any', VectorRetriever 'exact', k=10, [1, 4])` behind a `SEARCH_RETRIEVER` token, so changing approach is a provider factory rather than a rewrite
+- `apps/api/src/modules/articles/articles.service.ts` — `searchArticles`: requests one row past the page to answer `hasMore`, then reapplies the fused ranking that `findMany` does not preserve
+- `apps/api/src/modules/articles/articles-search.int-spec.ts` — the wired retriever against real PostgreSQL: fusion, user isolation, and the fail-open path
+- `docs/explorations/01-search.md` — the full exploration: five approaches, trade-off matrix, recommendation per context, seven stated limitations
+- `docs/adr/0018-search-architecture.md` — the decision, including why it is not the one the table alone would make
+- `apps/api/src/modules/search/` ⏳ — `/api/search` across notes and concepts (PRD 6.7), unmeasured so far
 
 **What to look for:**
 
@@ -243,10 +250,13 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `temperature: 0` is not deterministic: 44 of 48 queries come back in a different order across three runs. What the nearest chunk changes is where that instability lands — the first relevant document holds its rank, so MRR stdev is 0.000, while the article head gives keyword MRR a stdev of 0.019, wider than the differences being ranked
 - A 7,000-token prompt returns a non-permutation on 3 of 144 calls against 0 of 144 for the short one; the fallback keeps the baseline order and still counts the query, so the reported gain includes the reranker's own failures
 - Context injection into LLM prompts with citations ⏳
+- Fusion fails open. The semantic side embeds the query over HTTP first, so `Promise.allSettled` lets a 429 there degrade search to lexical instead of failing the request; both sides down throws an `AggregateError`. A degraded search logs a warning, because silent degradation makes a half-broken search look healthy
+- The response contract followed the retrieval architecture rather than resisting it: a fused search has no meaningful total, since cosine scores every embedded article, so `total` was replaced by `hasMore`. Keeping it would have rendered the whole library count for every query
+- The integration fixture seeds another user’s article with an embedding **identical to the query vector**, so a missing `userId` filter puts it at rank 1 and the test fails. A random fixture would pass with the filter removed — and this is the same trap ADR-0018 cites for refusing ANN mode
 
 **Multi-perspective evidence:**
 
-- `docs/explorations/01-search.md` ⏳ — the write-up lands in Phase 6 PR 6; A, A+, B, C and rerank are all measured and their reports are committed under `docs/explorations/data/`
+- `docs/explorations/01-search.md` — A, A+, B, C and rerank measured on one corpus, with the trade-off matrix, a recommendation per context (Approach B is named the better answer _for this corpus_), and what the numbers do not establish
 
 ---
 
@@ -272,6 +282,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - The HNSW index exists and is provably unused: both Approach B plans are a `Seq Scan` at 112 chunks, where a sequential scan costs 23, so the planner would not pick it even for a query shaped to allow it. `exact` and `ann` are therefore indistinguishable (p50 1.0 ms each). The index ships for the production scale target and the report says plainly that nothing here proves it works — `Concept.embedding` still has no index at all
 - ANN cannot be filtered by `userId` and keep the index: HNSW only serves `ORDER BY embedding <=> v LIMIT k` directly on the table, and the join to `Article` pushes the sort above the scan. Dropping the join would let another user's chunks consume the candidate budget, which is a correctness bug rather than a tuning choice — the classic ANN-with-filter problem, recorded instead of papered over
 - The query vector is bound once in a CTE, never interpolated into a row expression; the measured difference was 11.0 ms against 1.0 ms for identical rankings
+- `articles-search.int-spec.ts` proves the `userId` filter holds against an embedding identical to the query vector, which is the only way to tell a working filter from an absent one
 - `taskType` is unused: `gemini-embedding-001` accepts `RETRIEVAL_DOCUMENT` and `RETRIEVAL_QUERY`, chunks and queries are embedded identically, and adopting it would move the vector space and force a backfill of every stored `Concept.embedding`
 - Matryoshka truncation to 768 dimensions leaves vectors off unit norm (~0.575); harmless here only because `<=>` is scale-invariant
 - Embedding dimension matched to model (768 for `gemini-embedding-001`)
@@ -420,6 +431,7 @@ fc.assert(
 - `apps/api/test/db.ts` — truncation between suites; table names come from `pg_tables`, which is why `$executeRawUnsafe` is correct here and nowhere else
 - `apps/api/src/infrastructure/persistence/prisma.int-spec.ts` — repository SQL against real PostgreSQL
 - `apps/api/test/benchmark/search-benchmark.int-spec.ts` — the Exploration 1 harness runs on the same container
+- `apps/api/src/modules/articles/articles-search.int-spec.ts` — the shipped search path end to end: `HybridRetriever` over real SQL, then the same thing through `ArticlesService.findAll` with a Nest testing module
 
 **What to look for:**
 
@@ -427,6 +439,8 @@ fc.assert(
 - `globalSetup` over per-file setup: booting Postgres per file costs more than the tests
 - The guards in `test/benchmark/seed.ts`: a judged article missing from the corpus throws, and so does a corpus whose article count no longer matches `judgedAgainstArticleCount` — a benchmark that silently shrinks its own query set reports better numbers than it earned
 - Repository specs that still mock `$queryRaw` are listed as debt, not claimed as covered
+- The search fixture uses vectors of the form `[s, 1-s, 0, …]`: cosine against the query is strictly increasing in `s`, so the ranking is decided by construction. Real embeddings would make the test fail when the model changes, which says nothing about the code; equal distances would leave the order to the planner
+- The fixture carries eight filler articles because the first version of the test asserted the wrong thing. With three articles, an irrelevant document still sits at semantic rank 3, where `4/13` outweighs what the weight can discriminate — the filler reproduces the rank-20-to-48 tail the benchmark corpus has
 
 ---
 
@@ -802,7 +816,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 
 ### Skill: Architecture Decision Records (ADRs)
 
-**Status:** ⭐ Strong evidence (17 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurrence edges, concept similarity vector, markdown content format, orphan concept cleanup, cross-aggregate reference validation, gamification layer, highlight anchoring, note-concept tagging, generation model move)
+**Status:** ⭐ Strong evidence (18 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurrence edges, concept similarity vector, markdown content format, orphan concept cleanup, cross-aggregate reference validation, gamification layer, highlight anchoring, note-concept tagging, generation model move, search architecture)
 
 **Evidence locations:**
 
@@ -822,6 +836,8 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `docs/adr/0014-gamification-layer.md` — reward layer over SM-2; three recommendations reversed by an audit of the real code
 - `docs/adr/0015-highlight-anchoring.md` — anchoring in a Markdown coordinate space; four alternatives weighed, including W3C `TextQuoteSelector`, and the exact edge where the 1:1 offset mapping breaks
 - `docs/adr/0016-note-concept-tagging.md` — vector ranking over a generation prompt for suggestions; documents a defect in already-merged code that made the feature unreachable, and derives the batch-confirmation UI from the API semantics rather than presenting it as a design choice
+- `docs/adr/0017-generation-model-gemini-3-5-flash-lite.md` — a stale PRD row and a retired model family; sizes the free-tier quota against what the pipeline actually spends per article
+- `docs/adr/0018-search-architecture.md` — concludes Exploration 1 against its own measurements: ships hybrid retrieval although pure vector is 30x faster and within the margin 48 queries can resolve, and says so in Alternative A rather than burying it
 - `docs/proposals/GAMIFICATION_PROPOSAL.md` §11 — the audit itself: 12 assumptions checked against the code, 3 found wrong, 2 found already solved
 
 **What to look for:**
@@ -831,6 +847,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - Consistent format (Context, Decision, Alternatives, Consequences)
 - Cross-references between related ADRs
 - Consequences section honest about trade-offs (both easier AND harder)
+- ADR-0018: five alternatives, one of which (routing by query shape) is recorded as rejected _because the measurement that motivated it turned out to be a harness artifact_ — kept so the idea is not re-derived from the same stale number
 - ADR-0014: a proposal audited before being accepted — D3, D7 and D8 all went
   against the proposal's own recommendation because the code disagreed with its
   assumptions; D5 was settled by stating a principle (the user must not decide
@@ -984,5 +1001,7 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-12-02 | Phase 6 PR 4 — Exploration 1 Approach C. RRF as a pure function with fast-check properties (order-independence, bounded score, monotonicity); `HybridRetriever` composes the two sides. Unweighted fusion scores _below_ pure vector (0.915 against 0.927), because OR-mode lexical noise demotes correct results; down-weighting the lexical side to a quarter gives MRR 0.934, R@10 1.000. The win over B is stated at its real size — one query of 48 plus 0.007 MRR, for 33 ms against 1.1 ms. Property-Based Testing evidence expanded. |
 
 | 2026-12-03 | Phase 6 PR 5 — LLM rerank measured, RAG 🟡 → ✅. `rerank-results.v1` with opaque candidate labels, because an id like `art-gin-index` would hand the model the answer. The first harness sent 300 characters and appeared to damage keyword queries (MRR 0.955 → 0.902); the decisive terms sit at offsets 2115 and 2624, so the model was guessing. Sending the chunk the retriever actually scored gives keyword MRR 1.000 and total MRR 0.979. Three runs per strategy showed `temperature: 0` is not deterministic — 44 of 48 orders differ — but with real evidence in the prompt the instability stays below the rank that decides the metric (stdev 0.000 against 0.019). Priced at $0.00225 and 850 ms a search, which is what the ADR will weigh. |
+
+| 2026-12-04 | Phase 6 PR 6 — Exploration 1 shipped and closed. RAG ✅ → ⭐: `SEARCH_RETRIEVER` binds the measured configuration, production FTS leaves `mode: 'all'` (zero rows for 20 of 48 queries). Fusion now fails open, because the semantic side embeds the query over HTTP and a 429 there must degrade search rather than break it. `total` dropped from a search response — fusion has no total, so the old code would have rendered the whole library count for every query; `hasMore` replaces it. Integration test seeds another user's article with an embedding identical to the query vector, the only fixture that can tell a working `userId` filter from an absent one. Found that `apps/api/scripts/` was in neither the typecheck include nor the lint glob, and that `tsc --noEmit` hides TS6059, so adding it passed locally and failed the CI build. ADR-0018 (18 ADRs). |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]
