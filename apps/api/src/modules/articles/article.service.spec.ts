@@ -10,7 +10,7 @@ import { ArticleUrl } from '../../domain/article/article-url.vo.js';
 import { ArticleStatus } from '../../domain/article/article-status.vo.js';
 import { CONCEPT_REPOSITORY } from '../../domain/concept/concept.repository.js';
 import { HIGHLIGHT_REPOSITORY } from '../../domain/highlight/highlight.repository.js';
-import { FtsRetriever } from '../../common/retrieval/fts.retriever.js';
+import { SEARCH_RETRIEVER } from '@/common/retrieval/retriever.js';
 
 const makeArticle = (overrides: { userId?: string; id?: string } = {}) =>
   Article.reconstitute({
@@ -52,8 +52,8 @@ const mockProcessor = {
   process: vi.fn().mockResolvedValue(undefined),
 };
 
-const mockFts = {
-  name: 'fts',
+const mockRetriever = {
+  name: 'hybrid-k10-w1:4',
   retrieve: vi.fn(),
   count: vi.fn(),
 };
@@ -77,8 +77,8 @@ describe('ArticlesService', () => {
     mockRepo.save.mockResolvedValue(undefined);
     mockRepo.delete.mockResolvedValue(undefined);
     mockHighlightRepo.findAllByArticle.mockResolvedValue([]);
-    mockFts.retrieve.mockResolvedValue([]);
-    mockFts.count.mockResolvedValue(0);
+    mockRetriever.retrieve.mockResolvedValue([]);
+    mockRetriever.count.mockResolvedValue(0);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -88,8 +88,7 @@ describe('ArticlesService', () => {
         { provide: ArticleProcessorService, useValue: mockProcessor },
         { provide: CONCEPT_REPOSITORY, useValue: mockConceptRepo },
         { provide: HIGHLIGHT_REPOSITORY, useValue: mockHighlightRepo },
-        { provide: HIGHLIGHT_REPOSITORY, useValue: mockHighlightRepo },
-        { provide: FtsRetriever, useValue: mockFts },
+        { provide: SEARCH_RETRIEVER, useValue: mockRetriever },
       ],
     }).compile();
 
@@ -150,12 +149,23 @@ describe('ArticlesService', () => {
 
       expect(result.articles).toHaveLength(1);
       expect(result.total).toBe(1);
+      expect(result.hasMore).toBe(false);
       expect(mockPrisma.$transaction).toHaveBeenCalledOnce();
     });
 
-    it('uses FTS search when a search query is provided', async () => {
-      mockFts.retrieve.mockResolvedValue([{ id: 'a', score: 0.5 }]);
-      mockFts.count.mockResolvedValue(1);
+    it('reports hasMore from the count when not searching', async () => {
+      mockPrisma.$transaction.mockResolvedValue([
+        [{ id: 'a' }, { id: 'b' }],
+        5,
+      ]);
+
+      const result = await service.findAll('user-id', { page: 1, limit: 2 });
+
+      expect(result.hasMore).toBe(true);
+    });
+
+    it('uses the search retriever when a search query is provided', async () => {
+      mockRetriever.retrieve.mockResolvedValue([{ id: 'a', score: 0.5 }]);
       mockPrisma.article.findMany.mockResolvedValue([{ id: 'a' }]);
 
       const result = await service.findAll('user-id', {
@@ -165,22 +175,47 @@ describe('ArticlesService', () => {
       });
 
       expect(result.articles).toEqual([{ id: 'a' }]);
-      expect(result.total).toBe(1);
-      expect(mockFts.retrieve).toHaveBeenCalledWith({
+      expect(result.hasMore).toBe(false);
+      // A fused search has no total, so one extra row answers hasMore and the
+      // retriever's own count() is never called (ADR-0018).
+      expect(result.total).toBeUndefined();
+      expect(mockRetriever.retrieve).toHaveBeenCalledWith({
         query: 'typescript',
         userId: 'user-id',
-        limit: 20,
+        limit: 21,
         offset: 0,
       });
+      expect(mockRetriever.count).not.toHaveBeenCalled();
       expect(mockPrisma.$transaction).not.toHaveBeenCalled();
     });
 
+    it('reports hasMore from the extra row without returning it', async () => {
+      mockRetriever.retrieve.mockResolvedValue([
+        { id: 'a0', score: 0.9 },
+        { id: 'a1', score: 0.8 },
+        { id: 'a2', score: 0.7 },
+      ]);
+      mockPrisma.article.findMany.mockResolvedValue([
+        { id: 'a0' },
+        { id: 'a1' },
+        { id: 'a2' },
+      ]);
+
+      const result = await service.findAll('user-id', {
+        search: 'gin',
+        page: 1,
+        limit: 2,
+      });
+
+      expect(result.articles.map((a) => a.id)).toEqual(['a0', 'a1']);
+      expect(result.hasMore).toBe(true);
+    });
+
     it('reapplies the retriever ranking that findMany does not preserve', async () => {
-      mockFts.retrieve.mockResolvedValue([
+      mockRetriever.retrieve.mockResolvedValue([
         { id: 'b', score: 0.9 },
         { id: 'a', score: 0.1 },
       ]);
-      mockFts.count.mockResolvedValue(2);
       mockPrisma.article.findMany.mockResolvedValue([{ id: 'a' }, { id: 'b' }]);
 
       const result = await service.findAll('user-id', {
@@ -192,6 +227,23 @@ describe('ArticlesService', () => {
       expect(result.articles.map((a) => a.id)).toEqual(['b', 'a']);
     });
 
+    it('passes the page offset through to the retriever', async () => {
+      mockRetriever.retrieve.mockResolvedValue([]);
+
+      await service.findAll('user-id', {
+        search: 'gin',
+        page: 3,
+        limit: 20,
+      });
+
+      expect(mockRetriever.retrieve).toHaveBeenCalledWith({
+        query: 'gin',
+        userId: 'user-id',
+        limit: 21,
+        offset: 40,
+      });
+    });
+
     it('skips the row fetch when nothing matched', async () => {
       const result = await service.findAll('user-id', {
         search: 'nothing',
@@ -200,7 +252,8 @@ describe('ArticlesService', () => {
       });
 
       expect(result.articles).toEqual([]);
-      expect(result.total).toBe(0);
+      expect(result.hasMore).toBe(false);
+      expect(result.total).toBeUndefined();
       expect(mockPrisma.article.findMany).not.toHaveBeenCalled();
     });
   });

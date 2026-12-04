@@ -19,7 +19,8 @@ export default function DashboardPage() {
   });
 
   const articles = data?.articles ?? [];
-  const total = data?.total ?? 0;
+  const total = data?.total;
+  const hasMore = data?.hasMore ?? false;
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,7 +33,11 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{t('title')}</h1>
           <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-            {t('count', { count: total })}
+            {total !== undefined
+              ? t('count', { count: total })
+              : t(hasMore ? 'searchCountMore' : 'searchCount', {
+                  count: articles.length,
+                })}
           </p>
         </div>
         <Link

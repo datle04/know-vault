@@ -10,4 +10,11 @@ module.exports = {
     '@typescript-eslint/explicit-function-return-type': 'off',
     '@typescript-eslint/explicit-module-boundary-types': 'off',
   },
+  overrides: [
+    {
+      // A one-off script's output is its console; printing is the point.
+      files: ['scripts/**/*.ts'],
+      rules: { 'no-console': 'off' },
+    },
+  ],
 };
