@@ -25,3 +25,6 @@ export interface Retriever {
 
 /** The retriever `/articles?search=` runs. Bound in ArticlesModule per ADR-0018. */
 export const SEARCH_RETRIEVER = 'SEARCH_RETRIEVER';
+/** Note and concept search. FTS only for now — see ADR-0020. */
+export const NOTE_SEARCH_RETRIEVER = 'NOTE_SEARCH_RETRIEVER';
+export const CONCEPT_SEARCH_RETRIEVER = 'CONCEPT_SEARCH_RETRIEVER';
