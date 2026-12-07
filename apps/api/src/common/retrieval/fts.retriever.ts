@@ -1,14 +1,20 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/persistence/prisma.service.js';
+import {
+  ARTICLE_FTS,
+  ftsQuery,
+  ftsVector,
+  type FtsMode,
+  type FtsSource,
+} from './fts-source.js';
 import type { RetrievalHit, RetrievalParams, Retriever } from './retriever.js';
 
-/** 'all' requires every lexeme, 'any' requires one. */
-export type FtsMode = 'all' | 'any';
+export type { FtsMode };
 
 /**
- * Exploration 1 Approach A. The tsvector is computed per row at query time;
- * the Approach A+ migration adds an expression index matching it.
+ * Exploration 1 Approach A, parameterised by table. Approach A+ adds one
+ * expression index per source, matching `ftsVector` exactly.
  */
 @Injectable()
 export class FtsRetriever implements Retriever {
@@ -18,19 +24,9 @@ export class FtsRetriever implements Retriever {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaClient,
     @Optional() private readonly mode: FtsMode = 'all',
+    @Optional() private readonly source: FtsSource = ARTICLE_FTS,
   ) {
-    this.name = mode === 'any' ? 'fts-any' : 'fts';
-  }
-
-  /** websearch_to_tsquery parses and escapes; replace flips its implicit AND. */
-  private tsquery(query: string): Prisma.Sql {
-    return this.mode === 'any'
-      ? Prisma.sql`replace(websearch_to_tsquery('english', ${query})::text, '&', '|')::tsquery`
-      : Prisma.sql`plainto_tsquery('english', ${query})`;
-  }
-
-  private tsvector(): Prisma.Sql {
-    return Prisma.sql`to_tsvector('english', title || ' ' || content)`;
+    this.name = mode === 'any' ? `${source.label}-any` : source.label;
   }
 
   async retrieve({
@@ -39,11 +35,11 @@ export class FtsRetriever implements Retriever {
     limit,
     offset = 0,
   }: RetrievalParams): Promise<RetrievalHit[]> {
-    const tsv = this.tsvector();
-    const tsq = this.tsquery(query);
+    const tsv = ftsVector(this.source);
+    const tsq = ftsQuery(query, this.mode);
     return this.prisma.$queryRaw<RetrievalHit[]>(Prisma.sql`
       SELECT id, ts_rank(${tsv}, ${tsq}) AS score
-      FROM "Article"
+      FROM ${this.source.from}
       WHERE "userId" = ${userId}
         AND ${tsv} @@ ${tsq}
       ORDER BY score DESC
@@ -55,10 +51,12 @@ export class FtsRetriever implements Retriever {
     query,
     userId,
   }: Omit<RetrievalParams, 'limit' | 'offset'>): Promise<number> {
+    const tsv = ftsVector(this.source);
+    const tsq = ftsQuery(query, this.mode);
     const rows = await this.prisma.$queryRaw<[{ count: bigint }]>(Prisma.sql`
-      SELECT COUNT(*) as count FROM "Article"
+      SELECT COUNT(*) as count FROM ${this.source.from}
       WHERE "userId" = ${userId}
-        AND ${this.tsvector()} @@ ${this.tsquery(query)}
+        AND ${tsv} @@ ${tsq}
     `);
     return Number(rows[0]?.count ?? 0);
   }

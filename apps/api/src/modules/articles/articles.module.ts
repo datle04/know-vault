@@ -45,6 +45,6 @@ const RRF_WEIGHTS = [1, 4] as const;
     // Bind the domain interface to its Prisma implementation (Exploration 4-B).
     { provide: ARTICLE_REPOSITORY, useClass: PrismaArticleRepository },
   ],
-  exports: [ArticleProcessorService],
+  exports: [ArticleProcessorService, SEARCH_RETRIEVER],
 })
 export class ArticlesModule {}
