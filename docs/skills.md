@@ -89,8 +89,11 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - HTTP status codes used correctly
 - Error responses formatted consistently
 - userId always from JWT via @CurrentUser() — never from request body.
+- `ts_headline` defaults to `StartSel=<b>`, `StopSel=</b>`, which returns HTML assembled from user content; notes and articles are rendered as markdown, so the markers were changed to `«` and `»` and composed from exported constants so the options string cannot drift from them (ADR-0020)
 - A response field is dropped when it cannot be computed honestly: `total` is absent from a search result because fusion has no total, and `hasMore` takes its place (ADR-0018). The unsearched list keeps `total`, where it is a real count
 - `SEARCH_RETRIEVER` is a token bound by factory, not a class injected by type — the shipped retriever is a composition of three objects, so the wiring has to name its parts
+- `/api/search` distinguishes three states a REST response usually blurs: a type with results, a type searched with no results (`{ results: [], hasMore: false }`), and a type not searched at all (key absent)
+- `SearchQueryDto.q` caps at 200 characters because `websearch_to_tsquery` parses whatever it is handed and `ts_headline` then rescans every matched document against it. Finding that bound missing on the older `ListArticlesQueryDto.search` is how it got into the debt list
 
 ---
 
@@ -229,7 +232,9 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `apps/api/src/modules/articles/articles-search.int-spec.ts` — the wired retriever against real PostgreSQL: fusion, user isolation, and the fail-open path
 - `docs/explorations/01-search.md` — the full exploration: five approaches, trade-off matrix, recommendation per context, seven stated limitations
 - `docs/adr/0018-search-architecture.md` — the decision, including why it is not the one the table alone would make
-- `apps/api/src/modules/search/` ⏳ — `/api/search` across notes and concepts (PRD 6.7), unmeasured so far
+- `apps/api/src/modules/search/search.service.ts` — `/api/search` across all three types, grouped per type rather than fused. A type that was not requested is absent from the response, not empty: an empty array would claim it was searched
+- `apps/api/src/common/retrieval/fts-highlighter.ts` — `ts_headline` excerpts, deliberately outside the `Retriever` interface because its cost scales with document length rather than corpus size
+- `docs/adr/0020-search-endpoint-shape.md` — why cross-type fusion was refused, including what RRF degenerates into when the lists are disjoint
 
 **What to look for:**
 
@@ -250,6 +255,9 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - `temperature: 0` is not deterministic: 44 of 48 queries come back in a different order across three runs. What the nearest chunk changes is where that instability lands — the first relevant document holds its rank, so MRR stdev is 0.000, while the article head gives keyword MRR a stdev of 0.019, wider than the differences being ranked
 - A 7,000-token prompt returns a non-permutation on 3 of 144 calls against 0 of 144 for the short one; the fallback keeps the baseline order and still counts the query, so the reported gain includes the reranker's own failures
 - Context injection into LLM prompts with citations ⏳
+- The endpoint deviates from PRD 6.7 (`SearchResult[]`) on purpose, and the ADR argues it rather than quietly complying: with disjoint lists every document appears in exactly one input list, so RRF has no agreement term and reduces to "interleave by rank, weighted by type" — the weights would be the entire ranking, chosen by taste
+- `SearchModule` imports `ArticlesModule` for `SEARCH_RETRIEVER` instead of building a second article retriever, so the endpoint cannot drift from the configuration Exploration 1 measured
+- Notes and concepts get FTS only, and the ADR says plainly that this is unmeasured for them: there is no judged corpus for either, so "FTS is enough here" is a claim about effort, not about quality
 - Fusion fails open. The semantic side embeds the query over HTTP first, so `Promise.allSettled` lets a 429 there degrade search to lexical instead of failing the request; both sides down throws an `AggregateError`. A degraded search logs a warning, because silent degradation makes a half-broken search look healthy
 - The response contract followed the retrieval architecture rather than resisting it: a fused search has no meaningful total, since cosine scores every embedded article, so `total` was replaced by `hasMore`. Keeping it would have rendered the whole library count for every query
 - The integration fixture seeds another user’s article with an embedding **identical to the query vector**, so a missing `userId` filter puts it at rank 1 and the test fails. A random fixture would pass with the filter removed — and this is the same trap ADR-0018 cites for refusing ANN mode
@@ -283,6 +291,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - ANN cannot be filtered by `userId` and keep the index: HNSW only serves `ORDER BY embedding <=> v LIMIT k` directly on the table, and the join to `Article` pushes the sort above the scan. Dropping the join would let another user's chunks consume the candidate budget, which is a correctness bug rather than a tuning choice — the classic ANN-with-filter problem, recorded instead of papered over
 - The query vector is bound once in a CTE, never interpolated into a row expression; the measured difference was 11.0 ms against 1.0 ms for identical rankings
 - `articles-search.int-spec.ts` proves the `userId` filter holds against an embedding identical to the query vector, which is the only way to tell a working filter from an absent one
+- `Note.embedding` is declared and never written by any code path, so note search is lexical because the vectors do not exist, not because semantic search lost a measurement. Recorded as a decision to make rather than a gap to paper over (ADR-0020)
 - `taskType` is unused: `gemini-embedding-001` accepts `RETRIEVAL_DOCUMENT` and `RETRIEVAL_QUERY`, chunks and queries are embedded identically, and adopting it would move the vector space and force a backfill of every stored `Concept.embedding`
 - Matryoshka truncation to 768 dimensions leaves vectors off unit norm (~0.575); harmless here only because `<=>` is scale-invariant
 - Embedding dimension matched to model (768 for `gemini-embedding-001`)
@@ -438,6 +447,8 @@ fc.assert(
 - `apps/api/test/benchmark/search-benchmark.int-spec.ts` — the Exploration 1 harness runs on the same container
 - `apps/api/src/modules/articles/articles-search.int-spec.ts` — the shipped search path end to end: `HybridRetriever` over real SQL, then the same thing through `ArticlesService.findAll` with a Nest testing module
 - `apps/api/src/infrastructure/persistence/prisma-embedding-cache.store.int-spec.ts` — the embedding cache against real PostgreSQL: the `UPDATE … RETURNING` hit path, upsert that preserves the hit counter, and 768 doubles round-tripping exactly
+- `apps/api/src/common/retrieval/fts-highlighter.int-spec.ts` — `ts_headline` against real PostgreSQL: a term past any fixed prefix, the no-match fallback, a concept with `description: null`, and an id belonging to another user
+- `apps/api/src/modules/search/search.int-spec.ts` — all three groups in one call over real SQL, plus cross-user isolation for each
 
 **What to look for:**
 
@@ -448,6 +459,7 @@ fc.assert(
 - The search fixture uses vectors of the form `[s, 1-s, 0, …]`: cosine against the query is strictly increasing in `s`, so the ranking is decided by construction. Real embeddings would make the test fail when the model changes, which says nothing about the code; equal distances would leave the order to the planner
 - The fixture carries eight filler articles because the first version of the test asserted the wrong thing. With three articles, an irrelevant document still sits at semantic rank 3, where `4/13` outweighs what the weight can discriminate — the filler reproduces the rank-20-to-48 tail the benchmark corpus has
 - The cache fixture embeds `1/3` and `-0.1` on purpose: both are inexact in binary, so the assertion fails if the column is ever changed from `DOUBLE PRECISION[]` to `real[]`. A vector of round numbers would pass either way
+- The highlighter fixture puts the decisive term in the last sentence of a long note and asserts the snippet does **not** contain the opening words. That is the PR 5 excerpt bug written as a regression test: a fixed prefix would have cut the term off
 
 ---
 
@@ -827,7 +839,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 
 ### Skill: Architecture Decision Records (ADRs)
 
-**Status:** ⭐ Strong evidence (19 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurrence edges, concept similarity vector, markdown content format, orphan concept cleanup, cross-aggregate reference validation, gamification layer, highlight anchoring, note-concept tagging, generation model move, search architecture, embedding cache)
+**Status:** ⭐ Strong evidence (20 ADRs: stack choices, local dev strategy, Vitest over Jest, Gemini embeddings, extension architecture, repository pattern, AI answer evaluation, rate limiting strategy, derived co-occurrence edges, concept similarity vector, markdown content format, orphan concept cleanup, cross-aggregate reference validation, gamification layer, highlight anchoring, note-concept tagging, generation model move, search architecture, embedding cache, search endpoint shape)
 
 **Evidence locations:**
 
@@ -850,6 +862,7 @@ and at least one prompt iteration to compare. See `docs/explorations/03-ai-quali
 - `docs/adr/0017-generation-model-gemini-3-5-flash-lite.md` — a stale PRD row and a retired model family; sizes the free-tier quota against what the pipeline actually spends per article
 - `docs/adr/0018-search-architecture.md` — concludes Exploration 1 against its own measurements: ships hybrid retrieval although pure vector is 30x faster and within the margin 48 queries can resolve, and says so in Alternative A rather than burying it
 - `docs/adr/0019-embedding-cache.md` — opens by removing the obvious justification: the cache saves no money, because embeddings are free tier, so the decision rests on quota and latency. Five alternatives, and the consequences name a table with no eviction policy and a hit rate recorded per row but aggregated nowhere
+- `docs/adr/0020-search-endpoint-shape.md` — a documented deviation from the PRD, not a silent one. Rejects cross-type fusion by showing what RRF reduces to when the input lists are disjoint, and states that two of the three types are unmeasured rather than implying the whole endpoint inherits Exploration 1 evidence
 - `docs/proposals/GAMIFICATION_PROPOSAL.md` §11 — the audit itself: 12 assumptions checked against the code, 3 found wrong, 2 found already solved
 
 **What to look for:**
@@ -1017,5 +1030,7 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-12-04 | Phase 6 PR 6 — Exploration 1 shipped and closed. RAG ✅ → ⭐: `SEARCH_RETRIEVER` binds the measured configuration, production FTS leaves `mode: 'all'` (zero rows for 20 of 48 queries). Fusion now fails open, because the semantic side embeds the query over HTTP and a 429 there must degrade search rather than break it. `total` dropped from a search response — fusion has no total, so the old code would have rendered the whole library count for every query; `hasMore` replaces it. Integration test seeds another user's article with an embedding identical to the query vector, the only fixture that can tell a working `userId` filter from an absent one. Found that `apps/api/scripts/` was in neither the typecheck include nor the lint glob, and that `tsc --noEmit` hides TS6059, so adding it passed locally and failed the CI build. ADR-0018 (18 ADRs). |
 
 | 2026-12-04 | Phase 6 PR 7 — query embedding cache. `CACHED_EMBEDDING_PROVIDER` decorates the embedding provider for the two callers whose vectors no table owns; the pipeline keeps the raw token, because `ArticleChunk.embedding` and `Concept.embedding` are already caches. ADR-0019 states up front that this saves no money — embeddings are free tier and `costUsd` is 0 — so the decision is about request quota and latency. Found that `prisma migrate dev` cannot run against the dev branch: Neon moved pgvector's default available version to 0.8.7 while the branch has 0.8.1, so Prisma calls it drift and offers to reset the schema holding the judged corpus; migrations are hand-written SQL applied with `migrate deploy` from here on. 19 ADRs. |
+
+| 2026-12-07 | Phase 6 PR 8 — `GET /api/search`. Results grouped per type instead of the PRD's flat `SearchResult[]`, because fusing disjoint lists gives RRF no agreement term and turns the type weights into the whole ranking. `FtsRetriever` parameterised by table; the generalisation was verified by re-running the benchmark and matching every quality digit (fts 0.552, fts-any 0.837, vector 0.927, hybrid-k10-w1:4 0.934). `ts_headline` snippets with `«` `»` instead of the `<b>` default, which would return HTML built from user content. Found `Concept.description` is nullable, so the index expression has to coalesce it or such a concept vanishes from search; and `Note.embedding` is declared but written by nothing, so note search is lexical for want of vectors. ADR-0020 (20 ADRs). |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]
