@@ -22,7 +22,26 @@ interface AttemptResult {
   easinessFactor: number;
 }
 
-export interface EvaluationResult extends AttemptResult {
+export interface SM2Preview {
+  quality: number;
+  interval: number;
+  repetitions: number;
+  easinessFactor: number;
+  easinessDelta: number;
+}
+
+export interface DueReview {
+  reviewId: string;
+  questionId: string;
+  questionText: string;
+  expectedAnswer: string;
+  difficulty: 'EASY' | 'MEDIUM' | 'HARD';
+  nextReviewAt: string;
+  /** What each grade would do. Nothing is committed until attempt (ADR-0014). */
+  preview: SM2Preview[];
+}
+
+export interface EvaluationResult {
   evaluation: { quality: number; correct: boolean; feedback: string };
 }
 

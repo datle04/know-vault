@@ -28,6 +28,9 @@ export class PrismaReviewRepository implements IReviewRepository {
         id: true,
         questionId: true,
         nextReviewAt: true,
+        easinessFactor: true,
+        interval: true,
+        repetitions: true,
         question: {
           select: { text: true, expectedAnswer: true, difficulty: true },
         },
@@ -41,6 +44,9 @@ export class PrismaReviewRepository implements IReviewRepository {
       expectedAnswer: r.question.expectedAnswer,
       difficulty: r.question.difficulty,
       nextReviewAt: r.nextReviewAt,
+      easinessFactor: r.easinessFactor,
+      interval: r.interval,
+      repetitions: r.repetitions,
     }));
   }
 

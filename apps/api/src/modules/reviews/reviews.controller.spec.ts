@@ -106,10 +106,6 @@ describe('ReviewsController (intergration)', () => {
     it('accepts a free-text answer and returns the AI evaluation', async () => {
       mockService.evaluate.mockResolvedValue({
         evaluation: { quality: 4, correct: true, feedback: 'Close' },
-        nextReviewAt: new Date('2026-02-01').toISOString(),
-        interval: 1,
-        repetitions: 1,
-        easinessFactor: 2.6,
       });
 
       const res = await request(app.getHttpServer())

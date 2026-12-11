@@ -20,7 +20,11 @@ const DIFFICULTY_STYLES: Record<DueReview['difficulty'], string> = {
   HARD: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
 };
 
-const GRADES = [0, 1, 2, 3, 4, 5] as const;
+/** Signed, two decimals; anything under half a point reads as a flat zero. */
+function formatDelta(delta: number): string {
+  if (Math.abs(delta) < 0.005) return '0.00';
+  return delta > 0 ? `+${delta.toFixed(2)}` : delta.toFixed(2);
+}
 
 export function ReviewCard({ review, onGraded }: ReviewCardProps) {
   const t = useTranslations('reviews');
@@ -32,7 +36,11 @@ export function ReviewCard({ review, onGraded }: ReviewCardProps) {
   const aiGrade = useAiGradeReview();
   const busy = selfGrade.isPending || aiGrade.isPending;
 
-  const handleSelfGrade = (quality: number) => {
+  // Both paths end the same way: the user commits. The Oracle only advises,
+  // so its verdict arrives as a highlighted button, not as a grade (ADR-0014 D4).
+  const grading = revealed || aiResult !== null;
+
+  const handleGrade = (quality: number) => {
     selfGrade.mutate(
       {
         questionId: review.questionId,
@@ -67,7 +75,7 @@ export function ReviewCard({ review, onGraded }: ReviewCardProps) {
         onChange={(e) => setAnswer(e.target.value)}
         placeholder={t('answerPlaceholder')}
         rows={4}
-        disabled={revealed || aiResult !== null || busy}
+        disabled={grading || busy}
         className="mt-4 w-full rounded-lg border border-gray-300 bg-white p-3 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
       />
 
@@ -75,56 +83,65 @@ export function ReviewCard({ review, onGraded }: ReviewCardProps) {
         <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">{t('aiGrading')}</p>
       )}
 
-      {/* AI path result */}
       {aiResult && (
         <div className="mt-4 rounded-lg bg-gray-50 p-4 dark:bg-gray-900/50">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
             {t('aiFeedbackLabel')}
           </p>
           <p className="mt-1 text-sm text-gray-800 dark:text-gray-200">{aiResult.feedback}</p>
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-            {t(`grades.${aiResult.quality}`)} ({aiResult.quality}/5)
-          </p>
-          <button
-            onClick={onGraded}
-            className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-          >
-            {t('nextButton')}
-          </button>
         </div>
       )}
 
-      {/* Self-grade path: expected answer + 0-5 buttons */}
       {revealed && !aiResult && (
+        <div className="mt-4 rounded-lg bg-gray-50 p-4 dark:bg-gray-900/50">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            {t('expectedAnswerLabel')}
+          </p>
+          <p className="mt-1 text-sm text-gray-800 dark:text-gray-200">{review.expectedAnswer}</p>
+        </div>
+      )}
+
+      {grading && (
         <div className="mt-4">
-          <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-900/50">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-              {t('expectedAnswerLabel')}
-            </p>
-            <p className="mt-1 text-sm text-gray-800 dark:text-gray-200">{review.expectedAnswer}</p>
-          </div>
-          <p className="mt-4 text-sm text-gray-600 dark:text-gray-300">{t('gradePrompt')}</p>
+          <p className="text-sm text-gray-600 dark:text-gray-300">
+            {aiResult
+              ? t('gradePromptAi', { grade: t(`grades.${aiResult.quality}`) })
+              : t('gradePrompt')}
+          </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {GRADES.map((q) => (
-              <button
-                key={q}
-                onClick={() => handleSelfGrade(q)}
-                disabled={busy}
-                className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${
-                  q >= 3
-                    ? 'bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-300'
-                    : 'bg-red-100 text-red-800 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-300'
-                }`}
-              >
-                {q} · {t(`grades.${q}`)}
-              </button>
-            ))}
+            {review.preview.map((option) => {
+              const suggested = aiResult?.quality === option.quality;
+              return (
+                <button
+                  key={option.quality}
+                  onClick={() => handleGrade(option.quality)}
+                  disabled={busy}
+                  className={`rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors disabled:opacity-50 ${
+                    option.quality >= 3
+                      ? 'bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-300'
+                      : 'bg-red-100 text-red-800 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-300'
+                  } ${suggested ? 'ring-2 ring-blue-500 dark:ring-blue-400' : ''}`}
+                >
+                  <span className="block">
+                    {option.quality} · {t(`grades.${option.quality}`)}
+                    {suggested && (
+                      <span className="ml-1 text-xs font-normal">({t('suggestedBadge')})</span>
+                    )}
+                  </span>
+                  {/* On a card's first two reviews every passing grade shares an
+                      interval, so the ease delta is the only thing that differs. */}
+                  <span className="mt-0.5 block text-xs font-normal opacity-75">
+                    {t('preview.interval', { days: option.interval })} ·{' '}
+                    {t('preview.ease', { delta: formatDelta(option.easinessDelta) })}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
 
-      {/* Initial actions */}
-      {!revealed && !aiResult && (
+      {!grading && (
         <div className="mt-4 flex flex-wrap gap-3">
           <button
             onClick={() => setRevealed(true)}

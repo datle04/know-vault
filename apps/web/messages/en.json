@@ -130,6 +130,12 @@
     "nextButton": "Next",
     "doneTitle": "Review complete",
     "doneSubtitle": "Great work — come back tomorrow for more.",
+    "gradePromptAi": "Confirm your grade. The Oracle suggests {grade}.",
+    "suggestedBadge": "suggested",
+    "preview": {
+      "interval": "{days}d",
+      "ease": "{delta} ease"
+    },
     "grades": {
       "0": "Blackout",
       "1": "Wrong",

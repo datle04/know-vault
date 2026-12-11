@@ -46,27 +46,52 @@ describe('ReviewsService', () => {
   });
 
   describe('getQueue()', () => {
+    const due = {
+      reviewId: 'r1',
+      questionId: 'q1',
+      questionText: 'Q?',
+      expectedAnswer: 'A',
+      difficulty: 'MEDIUM',
+      nextReviewAt: new Date('2026-01-01'),
+      easinessFactor: 2.5,
+      interval: 6,
+      repetitions: 2,
+    };
+
     it('returns due reviews with a count', async () => {
-      const due = [
-        {
-          reviewId: 'r1',
-          questionId: 'q1',
-          questionText: 'Q?',
-          expectedAnswer: 'A',
-          difficulty: 'MEDIUM',
-          nextReviewAt: new Date('2026-01-01'),
-        },
-      ];
-      mockRepo.findDueByUser.mockResolvedValue(due);
+      mockRepo.findDueByUser.mockResolvedValue([due]);
 
       const result = await service.getQueue('user-id', 20);
 
-      expect(result).toEqual({ reviews: due, count: 1 });
+      expect(result.count).toBe(1);
+      expect(result.reviews[0]).toMatchObject({
+        reviewId: 'r1',
+        questionId: 'q1',
+      });
       expect(mockRepo.findDueByUser).toHaveBeenCalledWith(
         'user-id',
         expect.any(Date),
         20,
       );
+    });
+
+    it('previews all six grades for each card', async () => {
+      mockRepo.findDueByUser.mockResolvedValue([due]);
+
+      const [card] = (await service.getQueue('user-id', 20)).reviews;
+
+      expect(card!.preview.map((p) => p.quality)).toEqual([0, 1, 2, 3, 4, 5]);
+      expect(card!.preview[5]!.interval).toBe(15);
+      expect(card!.preview[0]!.interval).toBe(1);
+    });
+
+    it('does not expose raw SM-2 state, which the preview supersedes', async () => {
+      mockRepo.findDueByUser.mockResolvedValue([due]);
+
+      const [card] = (await service.getQueue('user-id', 20)).reviews;
+
+      expect(card).not.toHaveProperty('easinessFactor');
+      expect(card).not.toHaveProperty('repetitions');
     });
   });
 
@@ -95,7 +120,7 @@ describe('ReviewsService', () => {
   });
 
   describe('evaluate()', () => {
-    it('runs AI evaluation, records the attempt with feedback, and saves', async () => {
+    it('returns the AI evaluation without committing anything', async () => {
       const review = makeReview();
       mockRepo.findForEvaluation.mockResolvedValue({
         review,
@@ -105,31 +130,54 @@ describe('ReviewsService', () => {
       mockEvaluator.evaluate.mockResolvedValue({
         quality: 4,
         correct: true,
-        feedback: 'Nice',
+        feedback: 'Close',
       });
 
       const result = await service.evaluate('question-id', 'user-id', {
-        userAnswer: 'my answer',
+        userAnswer: 'a closure remembers its scope',
       });
 
-      expect(mockEvaluator.evaluate).toHaveBeenCalledWith(
-        { question: 'Q?', expectedAnswer: 'A', userAnswer: 'my answer' },
-        'user-id',
-      );
-      expect(mockRepo.save).toHaveBeenCalledOnce();
-      expect(result.evaluation).toEqual({
+      expect(result).toEqual({
+        evaluation: { quality: 4, correct: true, feedback: 'Close' },
+      });
+      // ADR-0014 D4: the Oracle advises, it does not grade.
+      expect(mockRepo.save).not.toHaveBeenCalled();
+      expect(review.pullNewAttempts()).toEqual([]);
+      expect(review.repetitions).toBe(0);
+    });
+
+    it('grades the recall once when evaluate is followed by attempt', async () => {
+      // The bug this fixes: both endpoints used to call recordAttempt, so the
+      // same recall produced two ReviewAttempt rows and two EF updates.
+      const review = makeReview();
+      mockRepo.findForEvaluation.mockResolvedValue({
+        review,
+        questionText: 'Q?',
+        expectedAnswer: 'A',
+      });
+      mockRepo.findByQuestionIdForUser.mockResolvedValue(review);
+      mockEvaluator.evaluate.mockResolvedValue({
         quality: 4,
         correct: true,
-        feedback: 'Nice',
+        feedback: 'Close',
       });
-      expect(result.repetitions).toBe(1);
-      expect(review.pullNewAttempts()[0]!.aiEvaluation).toBe('Nice');
+
+      await service.evaluate('question-id', 'user-id', { userAnswer: 'x' });
+      await service.attempt('question-id', 'user-id', {
+        quality: 4,
+        userAnswer: 'x',
+      });
+
+      expect(mockRepo.save).toHaveBeenCalledTimes(1);
+      expect(review.repetitions).toBe(1);
+      expect(review.pullNewAttempts()).toHaveLength(1);
     });
 
     it('throws NotFoundException when the question is not owned', async () => {
       mockRepo.findForEvaluation.mockResolvedValue(null);
+
       await expect(
-        service.evaluate('q', 'user-id', { userAnswer: 'x' }),
+        service.evaluate('question-id', 'user-id', { userAnswer: 'x' }),
       ).rejects.toThrow(NotFoundException);
       expect(mockEvaluator.evaluate).not.toHaveBeenCalled();
     });

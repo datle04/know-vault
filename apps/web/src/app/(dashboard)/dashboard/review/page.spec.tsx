@@ -34,6 +34,8 @@ const q = (id: string, text: string): DueReview => ({
   expectedAnswer: 'ans',
   difficulty: 'EASY',
   nextReviewAt: '2026-01-01T00:00:00.000Z',
+  // The page does not render grade buttons; ReviewCard does, and it is mocked.
+  preview: [],
 });
 
 function renderPage() {
