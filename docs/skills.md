@@ -93,6 +93,8 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - A response field is dropped when it cannot be computed honestly: `total` is absent from a search result because fusion has no total, and `hasMore` takes its place (ADR-0018). The unsearched list keeps `total`, where it is a real count
 - `SEARCH_RETRIEVER` is a token bound by factory, not a class injected by type — the shipped retriever is a composition of three objects, so the wiring has to name its parts
 - `/api/search` distinguishes three states a REST response usually blurs: a type with results, a type searched with no results (`{ results: [], hasMore: false }`), and a type not searched at all (key absent)
+- `POST /reviews/:questionId/evaluate` is a POST that writes nothing. It is not idempotent — it spends AI quota and logs a call — but it commits no domain state, because two endpoints that both advanced the schedule meant one recall could be graded twice (ADR-0014 D4)
+- The queue response stopped exposing raw SM-2 state when the preview replaced it. Returning both would have let a client compute a schedule two ways and disagree with the server
 - `SearchQueryDto.q` caps at 200 characters because `websearch_to_tsquery` parses whatever it is handed and `ts_headline` then rescans every matched document against it. Finding that bound missing on the older `ListArticlesQueryDto.search` is how it got into the debt list
 
 ---
@@ -402,7 +404,7 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 **Evidence locations:**
 
 - `apps/api/src/domain/review/sm2.service.ts` — Pure SM-2 implementation under test
-- `apps/api/src/domain/review/sm2.service.spec.ts` — 6 example-based + 5 property-based tests (fast-check)
+- `apps/api/src/domain/review/sm2.service.spec.ts` — 6 example-based + 11 property-based tests (fast-check), the last six covering `previewAll`
 - `apps/api/src/domain/highlight/highlight-range.vo.spec.ts` — half-open interval algebra: overlap is symmetric, reflexive, and false for separated **or merely adjacent** ranges
 - `apps/web/src/lib/markdown/highlight-segments.spec.ts` — splitting a text node at highlight boundaries always covers the node exactly, in order, with no empty segment
 - `apps/api/src/common/retrieval/rrf.spec.ts` — rank fusion: scores descend, the result is independent of the order the ranked lists are passed in, every score lies in `(0, lists.length / (k + 1)]`, and promoting an id in one list never lowers its fused score
@@ -420,6 +422,9 @@ If a skill is listed but evidence shows "⏳ Planned for Phase X", that means I'
 - "contains implies overlaps" uses an `if` rather than `fc.pre`, because independently generated ranges rarely satisfy the premise and a precondition would discard nearly every sample
 - `rrf.spec.ts` asserts order-independence, which is the property that makes fusion safe to parallelise — `Promise.all` over the two retrievers may resolve either way round
 - The monotonicity property (promoting an id never lowers its score) is the one that would catch a sign error or an off-by-one in `k + index + 1`, which example-based tests on three ids would pass over
+- `previewAll` is tested against `calculateSM2` rather than against expected numbers: a preview that disagrees with what grading actually does is worse than no preview, because the user picks a button on the strength of it
+- One property asserts `easinessFactor + easinessDelta === easinessFactor` of the preview, exactly and not approximately. That is why the delta is returned raw instead of rounded — rounding in the domain would break the identity, and rounding is a presentation concern
+- Another encodes a claim ADR-0014 Addendum 1 had to correct: for `repetitions` 0 and 1 every passing grade yields the _same_ interval, not merely a similar one, so the ease delta is all that distinguishes the passing buttons on a card’s first two reviews. The property fails the moment that stops being true
 
 **Example property:**
 
@@ -1032,5 +1037,7 @@ If you find skills claimed without evidence, or evidence that doesn't actually d
 | 2026-12-04 | Phase 6 PR 7 — query embedding cache. `CACHED_EMBEDDING_PROVIDER` decorates the embedding provider for the two callers whose vectors no table owns; the pipeline keeps the raw token, because `ArticleChunk.embedding` and `Concept.embedding` are already caches. ADR-0019 states up front that this saves no money — embeddings are free tier and `costUsd` is 0 — so the decision is about request quota and latency. Found that `prisma migrate dev` cannot run against the dev branch: Neon moved pgvector's default available version to 0.8.7 while the branch has 0.8.1, so Prisma calls it drift and offers to reset the schema holding the judged corpus; migrations are hand-written SQL applied with `migrate deploy` from here on. 19 ADRs. |
 
 | 2026-12-07 | Phase 6 PR 8 — `GET /api/search`. Results grouped per type instead of the PRD's flat `SearchResult[]`, because fusing disjoint lists gives RRF no agreement term and turns the type weights into the whole ranking. `FtsRetriever` parameterised by table; the generalisation was verified by re-running the benchmark and matching every quality digit (fts 0.552, fts-any 0.837, vector 0.927, hybrid-k10-w1:4 0.934). `ts_headline` snippets with `«` `»` instead of the `<b>` default, which would return HTML built from user content. Found `Concept.description` is nullable, so the index expression has to coalesce it or such a concept vanishes from search; and `Note.embedding` is declared but written by nothing, so note search is lexical for want of vectors. ADR-0020 (20 ADRs). |
+
+| 2026-12-11 | P1 — `evaluate` no longer commits an SM-2 attempt (ADR-0014 D4). Grading through the Oracle and then confirming used to write two `ReviewAttempt` rows and apply two easiness updates to one recall. `evaluate` is read-only now, and the AI path ends in the same six grade buttons as self-grading, with the suggested grade highlighted but not committed. Ships with N2: `previewAll` shows the interval and ease delta each grade would produce, six property-based tests holding it to what `calculateSM2` actually does. Unblocks N1. |
 
 [Each phase completion will add an entry here documenting which skills moved from ⏳ to evidenced]
