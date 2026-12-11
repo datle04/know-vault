@@ -115,7 +115,7 @@ model ArticleChunk {
   tokenCount Int
   embedding  Unsupported("vector(768)")?
 
-  @@index([articleId, order])
+  @@unique([articleId, order])
 }
 
 // ─── Concept Domain (Knowledge Graph) ───

@@ -36,25 +36,58 @@ export class ArticleProcessorService {
         where: { id: articleId },
       });
 
-      // Stage 2: Chunking
+      // Stage 2: Chunking — upsert by (articleId, order) so a chunk whose text
+      // did not change keeps its embedding across a reprocess.
       const chunks = chunkContent(article.content);
-      await this.prisma.articleChunk.createMany({
-        data: chunks.map((content, order) => ({
-          articleId,
-          order,
-          content,
-          tokenCount: content.split(/\s+/).length,
-        })),
-      });
-      this.logger.log(`Stage 2 done: ${chunks.length} chunks`);
-
-      // Stage 3: Embedding
-      const createdChunks = await this.prisma.articleChunk.findMany({
+      const existingChunks = await this.prisma.articleChunk.findMany({
         where: { articleId },
-        orderBy: { order: 'asc' },
+        select: { order: true, content: true },
       });
+      const contentByOrder = new Map(
+        existingChunks.map((c) => [c.order, c.content]),
+      );
 
-      for (const chunk of createdChunks) {
+      const changed = chunks
+        .map((content, order) => ({ content, order }))
+        .filter(({ content, order }) => contentByOrder.get(order) !== content);
+
+      await this.prisma.$transaction([
+        ...changed.flatMap(({ content, order }) => [
+          this.prisma.articleChunk.upsert({
+            where: { articleId_order: { articleId, order } },
+            update: { content, tokenCount: content.split(/\s+/).length },
+            create: {
+              articleId,
+              order,
+              content,
+              tokenCount: content.split(/\s+/).length,
+            },
+          }),
+          // Prisma cannot write an Unsupported("vector") column, so clear it raw.
+          this.prisma.$executeRaw`
+            UPDATE "ArticleChunk" SET embedding = NULL
+            WHERE "articleId" = ${articleId} AND "order" = ${order}
+          `,
+        ]),
+        this.prisma.articleChunk.deleteMany({
+          where: { articleId, order: { gte: chunks.length } },
+        }),
+      ]);
+      this.logger.log(
+        `Stage 2 done: ${chunks.length} chunks, ${changed.length} changed`,
+      );
+
+      // Stage 3: Embedding — only chunks still missing one. Prisma cannot filter
+      // on an Unsupported column, hence the raw select.
+      const pendingChunks = await this.prisma.$queryRaw<
+        { id: string; content: string }[]
+      >`
+        SELECT id, content FROM "ArticleChunk"
+        WHERE "articleId" = ${articleId} AND embedding IS NULL
+        ORDER BY "order" ASC
+      `;
+
+      for (const chunk of pendingChunks) {
         const result = await this.embedder.generateEmbedding(chunk.content);
         totalCost += result.costUsd;
 
@@ -76,7 +109,7 @@ export class ArticleProcessorService {
         );
       }
 
-      this.logger.log(`Stage 3 done: embeddings generated`);
+      this.logger.log(`Stage 3 done: ${pendingChunks.length} embeddings`);
 
       // Stage 4: Concept extraction
       const conceptResult = await this.generator.generateJSON<
@@ -95,6 +128,8 @@ export class ArticleProcessorService {
         JSON.stringify(conceptResult),
       );
       totalCost += 0; // cost tracked inside generateJSON via logger - Phase 8 will add explicit tracking
+
+      const conceptIds: string[] = [];
 
       for (const extracted of extractedConcepts) {
         const nameSlug = extracted.name.toLowerCase().replace(/\s+/g, '-');
@@ -119,71 +154,104 @@ export class ArticleProcessorService {
             confidence: extracted.confidence,
           },
         });
+
+        conceptIds.push(concept.id);
+      }
+
+      // Drop links a previous run created that this extraction no longer yields.
+      // Guarded: an empty extraction is more likely an AI failure than the truth.
+      if (conceptIds.length > 0) {
+        await this.prisma.articleConcept.deleteMany({
+          where: { articleId, conceptId: { notIn: conceptIds } },
+        });
       }
 
       this.logger.log(`Stage 4 done: ${extractedConcepts.length} concepts`);
       await this.conceptEmbedder.embedArticleConcepts(articleId, userId);
       this.logger.log('Stage 4b done: concept embeddings');
 
-      // Stage 5: Question generation
-      const questions = await this.generator.generateJSON<
-        Array<{
-          text: string;
-          expectedAnswer: string;
-          difficulty: string;
-          conceptName: string;
-        }>
-      >(
-        [
-          generateQuestionsV1.systemPrompt,
-          generateQuestionsV1.buildUserPrompt({
-            title: article.title,
-            content: article.content,
-            concepts: extractedConcepts.map((c) => c.name),
-          }),
-        ].join('\n\n'),
-        { temperature: 0.3, maxTokens: 8192 },
-      );
+      // Stage 5: Question generation — skipped when questions already exist. A
+      // retry must not duplicate them, and must not delete them either: Question
+      // cascades to Review and ReviewAttempt, i.e. the user's SM-2 progress.
+      const questionCount = await this.prisma.question.count({
+        where: { articleId },
+      });
 
-      for (const q of questions) {
-        const difficulty = (
-          ['EASY', 'MEDIUM', 'HARD'].includes(q.difficulty)
-            ? q.difficulty
-            : 'MEDIUM'
-        ) as 'EASY' | 'MEDIUM' | 'HARD';
-        const nameSlug = q.conceptName.toLowerCase().replace(/\s+/g, '-');
+      if (questionCount > 0) {
+        this.logger.log(`Stage 5 skipped: ${questionCount} questions exist`);
+      } else {
+        const questions = await this.generator.generateJSON<
+          Array<{
+            text: string;
+            expectedAnswer: string;
+            difficulty: string;
+            conceptName: string;
+          }>
+        >(
+          [
+            generateQuestionsV1.systemPrompt,
+            generateQuestionsV1.buildUserPrompt({
+              title: article.title,
+              content: article.content,
+              concepts: extractedConcepts.map((c) => c.name),
+            }),
+          ].join('\n\n'),
+          { temperature: 0.3, maxTokens: 8192 },
+        );
 
-        const question = await this.prisma.question.create({
-          data: {
-            articleId,
-            text: q.text,
-            expectedAnswer: q.expectedAnswer,
-            difficulty,
+        const slugOf = (name: string) =>
+          name.toLowerCase().replace(/\s+/g, '-');
+
+        const linkable = await this.prisma.concept.findMany({
+          where: {
+            userId,
+            nameSlug: { in: questions.map((q) => slugOf(q.conceptName)) },
           },
+          select: { id: true, nameSlug: true },
         });
+        const conceptBySlug = new Map(linkable.map((c) => [c.nameSlug, c.id]));
 
-        await this.prisma.review.create({
-          data: { questionId: question.id },
-        });
+        // All-or-nothing, so questionCount above is a trustworthy signal.
+        await this.prisma.$transaction(
+          async (tx) => {
+            for (const q of questions) {
+              const difficulty = (
+                ['EASY', 'MEDIUM', 'HARD'].includes(q.difficulty)
+                  ? q.difficulty
+                  : 'MEDIUM'
+              ) as 'EASY' | 'MEDIUM' | 'HARD';
 
-        const concept = await this.prisma.concept.findUnique({
-          where: { userId_nameSlug: { userId, nameSlug } },
-        });
-        if (concept) {
-          await this.prisma.questionConcept.create({
-            data: { questionId: question.id, conceptId: concept.id },
-          });
-        }
+              const question = await tx.question.create({
+                data: {
+                  articleId,
+                  text: q.text,
+                  expectedAnswer: q.expectedAnswer,
+                  difficulty,
+                },
+              });
+
+              await tx.review.create({ data: { questionId: question.id } });
+
+              const conceptId = conceptBySlug.get(slugOf(q.conceptName));
+              if (conceptId) {
+                await tx.questionConcept.create({
+                  data: { questionId: question.id, conceptId },
+                });
+              }
+            }
+          },
+          { timeout: 15_000 },
+        );
+
+        this.logger.log(`Stage 5 done: ${questions.length} questions`);
       }
-
-      this.logger.log(`Stage 5 done: ${questions.length} questions`);
 
       await this.prisma.article.update({
         where: { id: articleId },
         data: {
           status: 'PROCESSED',
           processedAt: new Date(),
-          aiCost: totalCost,
+          aiCost: { increment: totalCost },
         },
       });
 
