@@ -6,6 +6,7 @@ import {
 import { AttemptReviewDto } from './dto/attempt-review.dto.js';
 import { EvaluateReviewDto } from './dto/evaluate-review.dto.js';
 import { AnswerEvaluationService } from './answer-evaluation.service.js';
+import { previewAll } from '../../domain/review/sm2.service.js';
 
 @Injectable()
 export class ReviewsService {
@@ -17,7 +18,16 @@ export class ReviewsService {
 
   async getQueue(userId: string, limit = 20) {
     const due = await this.reviews.findDueByUser(userId, new Date(), limit);
-    return { reviews: due, count: due.length };
+
+    const reviews = due.map(
+      ({ easinessFactor, interval, repetitions, ...card }) => ({
+        ...card,
+        // Six buttons, six outcomes, none of them committed (ADR-0014 N2).
+        preview: previewAll({ easinessFactor, interval, repetitions }),
+      }),
+    );
+
+    return { reviews, count: reviews.length };
   }
 
   async attempt(questionId: string, userId: string, dto: AttemptReviewDto) {
@@ -45,6 +55,10 @@ export class ReviewsService {
     };
   }
 
+  /**
+   * Read-only. The Oracle advises; only attempt() commits a grade, so calling
+   * both no longer grades the same recall twice. ADR-0014 D4.
+   */
   async evaluate(questionId: string, userId: string, dto: EvaluateReviewDto) {
     const found = await this.reviews.findForEvaluation(questionId, userId);
     if (!found) {
@@ -60,25 +74,12 @@ export class ReviewsService {
       userId,
     );
 
-    found.review.recordAttempt({
-      userId,
-      quality: evaluation.quality,
-      userAnswer: dto.userAnswer,
-      aiEvaluation: evaluation.feedback,
-    });
-
-    await this.reviews.save(found.review);
-
     return {
       evaluation: {
         quality: evaluation.quality,
         correct: evaluation.correct,
         feedback: evaluation.feedback,
       },
-      nextReviewAt: found.review.nextReviewAt,
-      interval: found.review.interval,
-      repetitions: found.review.repetitions,
-      easinessFactor: found.review.easinessFactor,
     };
   }
 }

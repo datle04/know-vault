@@ -10,8 +10,11 @@ export interface DueReview {
   expectedAnswer: string;
   difficulty: string;
   nextReviewAt: Date;
+  /** SM-2 state, so the queue can preview each grade without committing one. */
+  easinessFactor: number;
+  interval: number;
+  repetitions: number;
 }
-
 /** A review plus the question content needed to grade an answer. */
 export interface ReviewWithQuestion {
   review: Review;
