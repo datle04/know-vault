@@ -70,3 +70,34 @@ export function calculateSM2(input: SM2Input): SM2Result {
     repetitions: nextRepetitions,
   };
 }
+
+/** Every grade a card can be given, in button order. */
+export const SM2_QUALITIES = [0, 1, 2, 3, 4, 5] as const;
+
+export interface SM2Preview extends SM2Result {
+  quality: number;
+  /**
+   * Signed change in easiness factor. Zero once the factor sits at its floor,
+   * which is why it is reported rather than recomputed by the caller.
+   */
+  easinessDelta: number;
+}
+
+/**
+ * What each grade would do, without doing it. ADR-0014 Addendum 1 N2.
+ *
+ * For `repetitions` 0 and 1 every passing quality yields the same interval, so
+ * the ease delta is the only thing separating the passing buttons on a card's
+ * first two reviews.
+ */
+export function previewAll(state: Omit<SM2Input, 'quality'>): SM2Preview[] {
+  return SM2_QUALITIES.map((quality) => {
+    const result = calculateSM2({ ...state, quality });
+    return {
+      quality,
+      ...result,
+      // Raw, not rounded: rounding here would break ef + delta === nextEf.
+      easinessDelta: result.easinessFactor - state.easinessFactor,
+    };
+  });
+}
