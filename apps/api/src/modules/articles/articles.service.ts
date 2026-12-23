@@ -29,6 +29,13 @@ import {
   SEARCH_RETRIEVER,
   type Retriever,
 } from '@/common/retrieval/retriever.js';
+import { InjectQueue } from '@nestjs/bullmq';
+import {
+  ARTICLE_PROCESSING_QUEUE,
+  PROCESS_ARTICLE_JOB_OPTIONS,
+  ProcessArticleJob,
+} from '../jobs/article-processing.queue.js';
+import { Queue } from 'bullmq';
 
 @Injectable()
 export class ArticlesService {
@@ -46,6 +53,8 @@ export class ArticlesService {
     private readonly processor: ArticleProcessorService,
     @Inject(SEARCH_RETRIEVER)
     private readonly retriever: Retriever,
+    @InjectQueue(ARTICLE_PROCESSING_QUEUE)
+    private readonly queue: Queue<ProcessArticleJob>,
   ) {}
 
   // Command side: repository + domain entity
@@ -75,10 +84,13 @@ export class ArticlesService {
 
     await this.articles.save(article);
 
-    // Approach B (fire-and-forget)
-    this.processor.process(article.id, userId).catch((err: unknown) => {
-      this.logger.error(`Background processing failed for ${article.id}`, err);
-    });
+    // Approach C (BullMQ). jobId is the article id, so a duplicate enqueue for
+    // an article still in the queue is dropped rather than processed twice.
+    await this.queue.add(
+      'process-article',
+      { articleId: article.id, userId },
+      { ...PROCESS_ARTICLE_JOB_OPTIONS, jobId: article.id },
+    );
 
     return this.toSummary(article);
   }

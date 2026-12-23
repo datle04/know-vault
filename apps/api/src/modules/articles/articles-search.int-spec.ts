@@ -21,6 +21,8 @@ import { CONCEPT_REPOSITORY } from '../../domain/concept/concept.repository.js';
 import { HIGHLIGHT_REPOSITORY } from '../../domain/highlight/highlight.repository.js';
 import { ArticleProcessorService } from './article-processor.service.js';
 import { ArticlesService } from './articles.service.js';
+import { getQueueToken } from '@nestjs/bullmq';
+import { ARTICLE_PROCESSING_QUEUE } from '../jobs/article-processing.queue.js';
 
 const DIMENSIONS = 768;
 const RRF_K = 10;
@@ -270,6 +272,11 @@ describe('article search (wired as ADR-0018 ships it)', () => {
           { provide: CONCEPT_REPOSITORY, useValue: {} },
           { provide: HIGHLIGHT_REPOSITORY, useValue: {} },
           { provide: ArticleProcessorService, useValue: {} },
+          // findAll never enqueues; save() is covered elsewhere.
+          {
+            provide: getQueueToken(ARTICLE_PROCESSING_QUEUE),
+            useValue: {},
+          },
         ],
       }).compile();
 
