@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig, configDefaults } from 'vitest/config';
 import path from 'path';
 
 export default defineConfig({
@@ -12,6 +12,9 @@ export default defineConfig({
     testTimeout: 30_000,
     hookTimeout: 120_000,
     reporters: ['verbose'],
+    // The benchmark rewrites the committed reports in docs/explorations/data,
+    // so it is opt-in: pnpm benchmark:search.
+    exclude: [...configDefaults.exclude, 'test/benchmark/**'],
   },
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
