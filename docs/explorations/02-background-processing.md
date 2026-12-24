@@ -60,9 +60,26 @@ annoyance, and the implementation cost is one line.
 decisive one is retry: AI calls fail transiently, and this project's whole
 pipeline hangs off two of them.
 
-**Benchmarks.** None taken. In hindsight that is the gap — "how often did a
-pipeline fail and never retry" was answerable from `Article.status` the whole
-time and was never asked.
+**Benchmarks.** One, taken on 2026-12-24 just before Approach C shipped, from
+the `dev` branch:
+
+| status      | count |
+| ----------- | ----- |
+| `PROCESSED` | 5     |
+| `FAILED`    | 11    |
+| `PENDING`   | 1     |
+
+This is **not** a transient-failure rate. Most of those 11 come from developing
+the pipeline itself — missing API keys, exhausted quota, prompts being edited
+between runs — not from Gemini failing on a stable system. What it does show,
+and shows cleanly, is the architectural consequence: under Approach B, **none of
+those 11 articles was ever retried**. Every one needed a manual re-save, and
+until this query was run nobody knew how many there were. The distribution is
+recorded here because enabling retry changes it permanently.
+
+The number that was never taken is the one that would separate the two causes:
+failures tagged by whether `processingError` names a transient condition. That
+remains unmeasured.
 
 ### Approach C: BullMQ on Upstash
 
@@ -155,7 +172,9 @@ appears a month later as an exhausted quota.
 was dropped because a platform timeout makes it unimplementable, not because it
 was boring. Writing the reason down is what separates a deviation from a gap.
 
-**Not measuring Approach B was the real mistake.** Its failure rate was sitting
-in `Article.status` the whole time and nobody queried it. The comparison between
-B and C would be sharper with one number: how many articles reached `FAILED` and
-stayed there.
+**Not measuring Approach B as it ran was the real mistake.** The distribution
+was sitting in `Article.status` for months and was queried once, on the day it
+was about to be replaced — 11 of 17 articles stuck in `FAILED`, none ever
+retried. One query, available the whole time, and it was taken at the last
+moment it could still describe the thing being replaced. Measure the approach
+you are leaving while you are still on it.
