@@ -13,6 +13,9 @@ import { ConceptsModule } from './modules/concepts/concepts.module.js';
 import { NotesModule } from './modules/notes/notes.module.js';
 import { HighlightsModule } from './modules/highlights/highlights.module.js';
 import { SearchModule } from './modules/search/search.module.js';
+import { BullModule } from '@nestjs/bullmq';
+import { ConfigService } from '@nestjs/config';
+import { JobsModule } from './modules/jobs/jobs.module.js';
 
 @Module({
   imports: [
@@ -29,6 +32,18 @@ import { SearchModule } from './modules/search/search.module.js';
     NotesModule,
     HighlightsModule,
     SearchModule,
+    JobsModule,
+    // BullMQ needs a TCP connection; the Upstash REST client is not a drop-in.
+    // maxRetriesPerRequest must be null or BullMQ refuses to start.
+    BullModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        connection: {
+          url: config.getOrThrow<string>('REDIS_URL'),
+          maxRetriesPerRequest: null,
+        },
+      }),
+    }),
   ],
   providers: [
     // Order matters: JwtAuthGuard populates req.user, which the throttler then

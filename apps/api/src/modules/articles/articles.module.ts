@@ -16,13 +16,20 @@ import { FtsRetriever } from '@/common/retrieval/fts.retriever.js';
 import { VectorRetriever } from '@/common/retrieval/vector.retriever.js';
 import { HybridRetriever } from '@/common/retrieval/hybrid.retriever.js';
 import { SEARCH_RETRIEVER } from '@/common/retrieval/retriever.js';
+import { BullModule } from '@nestjs/bullmq';
+import { ARTICLE_PROCESSING_QUEUE } from '../jobs/article-processing.queue.js';
 
 /** The configuration Exploration 1 measured best. ADR-0018. */
 const RRF_K = 10;
 const RRF_WEIGHTS = [1, 4] as const;
 
 @Module({
-  imports: [AiModule, ConceptsModule, HighlightsModule],
+  imports: [
+    AiModule,
+    ConceptsModule,
+    HighlightsModule,
+    BullModule.registerQueue({ name: ARTICLE_PROCESSING_QUEUE }),
+  ],
   controllers: [ArticlesController],
   providers: [
     ArticlesService,
@@ -45,6 +52,6 @@ const RRF_WEIGHTS = [1, 4] as const;
     // Bind the domain interface to its Prisma implementation (Exploration 4-B).
     { provide: ARTICLE_REPOSITORY, useClass: PrismaArticleRepository },
   ],
-  exports: [ArticleProcessorService, SEARCH_RETRIEVER],
+  exports: [ArticleProcessorService, SEARCH_RETRIEVER, BullModule],
 })
 export class ArticlesModule {}

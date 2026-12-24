@@ -11,6 +11,11 @@ import { ArticleStatus } from '../../domain/article/article-status.vo.js';
 import { CONCEPT_REPOSITORY } from '../../domain/concept/concept.repository.js';
 import { HIGHLIGHT_REPOSITORY } from '../../domain/highlight/highlight.repository.js';
 import { SEARCH_RETRIEVER } from '@/common/retrieval/retriever.js';
+import { getQueueToken } from '@nestjs/bullmq';
+import {
+  ARTICLE_PROCESSING_QUEUE,
+  PROCESS_ARTICLE_JOB_OPTIONS,
+} from '../jobs/article-processing.queue.js';
 
 const makeArticle = (overrides: { userId?: string; id?: string } = {}) =>
   Article.reconstitute({
@@ -68,6 +73,10 @@ const mockHighlightRepo = {
   delete: vi.fn(),
 };
 
+const mockQueue = {
+  add: vi.fn(),
+};
+
 describe('ArticlesService', () => {
   let service: ArticlesService;
 
@@ -79,6 +88,7 @@ describe('ArticlesService', () => {
     mockHighlightRepo.findAllByArticle.mockResolvedValue([]);
     mockRetriever.retrieve.mockResolvedValue([]);
     mockRetriever.count.mockResolvedValue(0);
+    mockQueue.add.mockResolvedValue({ id: 'job-id' });
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -89,6 +99,10 @@ describe('ArticlesService', () => {
         { provide: CONCEPT_REPOSITORY, useValue: mockConceptRepo },
         { provide: HIGHLIGHT_REPOSITORY, useValue: mockHighlightRepo },
         { provide: SEARCH_RETRIEVER, useValue: mockRetriever },
+        {
+          provide: getQueueToken(ARTICLE_PROCESSING_QUEUE),
+          useValue: mockQueue,
+        },
       ],
     }).compile();
 
@@ -102,13 +116,17 @@ describe('ArticlesService', () => {
       content: 'This is the article content with enough words to count.',
     };
 
-    it('creates a new article and fires background processing', async () => {
+    it('creates a new article and enqueues processing', async () => {
       mockRepo.findByUrlHash.mockResolvedValue(null);
 
       const result = await service.save(dto, 'user-id');
 
       expect(mockRepo.save).toHaveBeenCalledOnce();
-      expect(mockProcessor.process).toHaveBeenCalledWith(result.id, 'user-id');
+      expect(mockQueue.add).toHaveBeenCalledWith(
+        'process-article',
+        { articleId: result.id, userId: 'user-id' },
+        { ...PROCESS_ARTICLE_JOB_OPTIONS, jobId: result.id },
+      );
       expect(result.title).toBe('Test Article');
       expect(result.status).toBe('PENDING');
       expect(result.url).toBe(dto.url);
@@ -138,6 +156,18 @@ describe('ArticlesService', () => {
       mockRepo.findByUrlHash.mockResolvedValue(null);
       const result = await service.save(dto, 'user-id');
       expect(result.language).toBe('en');
+    });
+
+    it('keys the job by article id so a duplicate enqueue is dropped', async () => {
+      mockRepo.findByUrlHash.mockResolvedValue(null);
+
+      const result = await service.save(dto, 'user-id');
+
+      expect(mockQueue.add).toHaveBeenCalledWith(
+        'process-article',
+        expect.anything(),
+        expect.objectContaining({ jobId: result.id, attempts: 3 }),
+      );
     });
   });
 
