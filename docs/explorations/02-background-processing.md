@@ -69,17 +69,34 @@ the `dev` branch:
 | `FAILED`    | 11    |
 | `PENDING`   | 1     |
 
-This is **not** a transient-failure rate. Most of those 11 come from developing
-the pipeline itself — missing API keys, exhausted quota, prompts being edited
-between runs — not from Gemini failing on a stable system. What it does show,
-and shows cleanly, is the architectural consequence: under Approach B, **none of
-those 11 articles was ever retried**. Every one needed a manual re-save, and
-until this query was run nobody knew how many there were. The distribution is
-recorded here because enabling retry changes it permanently.
+Grouping those 11 by `processingError` says what retry would and would not have
+saved:
 
-The number that was never taken is the one that would separate the two causes:
-failures tagged by whether `processingError` names a transient condition. That
-remains unmeasured.
+| failure                                                                          | rows | retry helps |
+| -------------------------------------------------------------------------------- | ---- | ----------- |
+| model not found (404: `text-embedding-004`, `embedding-001`, `gemini-1.5-flash`) | 5    | no          |
+| embedding dimension mismatch (`expected 768 dimensions, not 3072`)               | 2    | no          |
+| malformed JSON (`Unterminated string at position 1512 / 2271`)                   | 2    | maybe       |
+| missing API key (403, `unregistered callers`)                                    | 1    | no          |
+| transient `503 UNAVAILABLE`                                                      | 1    | yes         |
+
+So the honest claim is narrow: **retry would have saved 1 of 11 for certain, and
+3 at best.** Nine are configuration errors from the period when the pipeline was
+being built — wrong model names, a wrong embedding dimension, an unset key — and
+no number of attempts fixes those.
+
+That does not weaken the case for Approach C; it relocates it. The value of a
+queue here is not a high transient-failure rate, which this workload does not
+have. It is that under Approach B **none of the 11 was ever retried, and nobody
+knew they existed** until this query was run months later. Durability and
+visibility are what was missing. Retry is the part that gets talked about and
+the smallest part of the benefit.
+
+The two malformed-JSON rows are their own finding: truncated model output at
+positions 1512 and 2271, from the one `generateJSON` call in the pipeline that
+sets no `maxTokens`. A retry might produce valid JSON by chance, since
+temperature is above zero. That is a prompt-configuration bug wearing a
+transient failure's clothes, and it is recorded in `TECH_DEBT.md`.
 
 ### Approach C: BullMQ on Upstash
 
@@ -174,7 +191,14 @@ was boring. Writing the reason down is what separates a deviation from a gap.
 
 **Not measuring Approach B as it ran was the real mistake.** The distribution
 was sitting in `Article.status` for months and was queried once, on the day it
-was about to be replaced — 11 of 17 articles stuck in `FAILED`, none ever
-retried. One query, available the whole time, and it was taken at the last
+was about to be replaced. One query, available the whole time, taken at the last
 moment it could still describe the thing being replaced. Measure the approach
 you are leaving while you are still on it.
+
+**The measurement weakened the headline argument and improved the real one.**
+Going in, the case for a queue was "AI calls fail transiently, so retry". The
+data says transient failures are 1 of 11 here. What the data actually indicts is
+invisibility: eleven articles broken for months with no surface that showed it.
+Had the number been taken earlier, Approach C would have been justified on
+durability and visibility from the start, which is both more accurate and the
+part that survives a reviewer asking "how often does Gemini really fail?".
