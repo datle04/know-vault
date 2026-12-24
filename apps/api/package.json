@@ -31,7 +31,8 @@
     "test:int": "vitest run --config ./vitest.integration.config.ts",
     "benchmark:corpus": "tsx scripts/generate-benchmark-corpus.ts",
     "benchmark:embed": "tsx scripts/generate-benchmark-embeddings.ts",
-    "benchmark:rerank": "tsx scripts/benchmark-rerank.ts"
+    "benchmark:rerank": "tsx scripts/benchmark-rerank.ts",
+    "benchmark:search": "vitest run --config ./vitest.benchmark.config.ts"
   },
   "dependencies": {
     "@google/genai": "^2.10.0",
