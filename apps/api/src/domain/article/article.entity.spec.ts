@@ -138,4 +138,48 @@ describe('Article', () => {
       expect(() => article.markAsFailed('x')).toThrow();
     });
   });
+
+  describe('markForRetry()', () => {
+    it('sends a FAILED article back to PENDING and clears the error', () => {
+      const article = Article.reconstitute({
+        ...makeReconstituteProps(),
+        status: ArticleStatus.FAILED,
+        processingError: '503 UNAVAILABLE',
+      });
+
+      article.markForRetry();
+
+      expect(article.status.isPending()).toBe(true);
+      expect(article.processingError).toBeNull();
+    });
+
+    it('retries a PROCESSING article: a crashed run holds nothing', () => {
+      const article = Article.reconstitute({
+        ...makeReconstituteProps(),
+        status: ArticleStatus.PROCESSING,
+      });
+
+      article.markForRetry();
+
+      expect(article.status.isPending()).toBe(true);
+    });
+
+    it('refuses a PROCESSED article', () => {
+      const article = Article.reconstitute({
+        ...makeReconstituteProps(),
+        status: ArticleStatus.PROCESSED,
+        processedAt: new Date(),
+      });
+
+      expect(() => article.markForRetry()).toThrow();
+    });
+
+    it('is a no-op on a PENDING article', () => {
+      const article = Article.reconstitute(makeReconstituteProps());
+
+      article.markForRetry();
+
+      expect(article.status.isPending()).toBe(true);
+    });
+  });
 });
