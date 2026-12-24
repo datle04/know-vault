@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ArticlesService } from './articles.service.js';
 import { PrismaService } from '../../infrastructure/persistence/prisma.service.js';
 import { ArticleProcessorService } from './article-processor.service.js';
@@ -17,7 +21,14 @@ import {
   PROCESS_ARTICLE_JOB_OPTIONS,
 } from '../jobs/article-processing.queue.js';
 
-const makeArticle = (overrides: { userId?: string; id?: string } = {}) =>
+const makeArticle = (
+  overrides: {
+    userId?: string;
+    id?: string;
+    status?: ArticleStatus;
+    processingError?: string | null;
+  } = {},
+) =>
   Article.reconstitute({
     id: overrides.id ?? 'article-id',
     userId: overrides.userId ?? 'user-id',
@@ -34,9 +45,9 @@ const makeArticle = (overrides: { userId?: string; id?: string } = {}) =>
     language: 'en',
     languageConfidence: null,
     languageDetectedBy: null,
-    status: ArticleStatus.PENDING,
+    status: overrides.status ?? ArticleStatus.PENDING,
     processedAt: null,
-    processingError: null,
+    processingError: overrides.processingError ?? null,
     aiCost: 0,
   });
 
@@ -75,6 +86,8 @@ const mockHighlightRepo = {
 
 const mockQueue = {
   add: vi.fn(),
+  getJob: vi.fn(),
+  remove: vi.fn(),
 };
 
 describe('ArticlesService', () => {
@@ -89,6 +102,8 @@ describe('ArticlesService', () => {
     mockRetriever.retrieve.mockResolvedValue([]);
     mockRetriever.count.mockResolvedValue(0);
     mockQueue.add.mockResolvedValue({ id: 'job-id' });
+    mockQueue.getJob.mockResolvedValue(null);
+    mockQueue.remove.mockResolvedValue(1);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -171,7 +186,104 @@ describe('ArticlesService', () => {
     });
   });
 
+  describe('reprocess()', () => {
+    it('throws NotFoundException when the article does not exist', async () => {
+      mockRepo.findById.mockResolvedValue(null);
+
+      await expect(service.reprocess('missing', 'user-id')).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockQueue.add).not.toHaveBeenCalled();
+    });
+
+    it("hides another user's article behind the same 404", async () => {
+      mockRepo.findById.mockResolvedValue(
+        makeArticle({ userId: 'someone-else' }),
+      );
+
+      await expect(service.reprocess('article-id', 'user-id')).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockQueue.add).not.toHaveBeenCalled();
+    });
+
+    it('refuses an article that already succeeded', async () => {
+      mockRepo.findById.mockResolvedValue(
+        makeArticle({ status: ArticleStatus.PROCESSED }),
+      );
+
+      await expect(service.reprocess('article-id', 'user-id')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(mockRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('resets status and clears the stored error before enqueuing', async () => {
+      mockRepo.findById.mockResolvedValue(
+        makeArticle({
+          status: ArticleStatus.FAILED,
+          processingError: '503 UNAVAILABLE',
+        }),
+      );
+
+      await service.reprocess('article-id', 'user-id');
+
+      const saved = mockRepo.save.mock.lastCall?.[0] as Article;
+      expect(saved.status.toString()).toBe('PENDING');
+      expect(saved.processingError).toBeNull();
+      expect(mockQueue.add).toHaveBeenCalledWith(
+        'process-article',
+        { articleId: 'article-id', userId: 'user-id' },
+        { ...PROCESS_ARTICLE_JOB_OPTIONS, jobId: 'article-id' },
+      );
+    });
+
+    // removeOnFail keeps the failed job, and jobId is the article id, so
+    // without this removal add() is deduplicated against it and does nothing.
+    it('removes the retained failed job before enqueuing a new one', async () => {
+      mockRepo.findById.mockResolvedValue(
+        makeArticle({ status: ArticleStatus.FAILED }),
+      );
+      mockQueue.getJob.mockResolvedValue({ id: 'article-id' });
+
+      await service.reprocess('article-id', 'user-id');
+
+      expect(mockQueue.remove).toHaveBeenCalledWith('article-id');
+      expect(mockQueue.add).toHaveBeenCalledOnce();
+    });
+
+    it('refuses while a job is still running, and changes nothing', async () => {
+      mockRepo.findById.mockResolvedValue(
+        makeArticle({ status: ArticleStatus.PROCESSING }),
+      );
+      mockQueue.getJob.mockResolvedValue({ id: 'article-id' });
+      // remove() returns 0 only when the job is locked.
+      mockQueue.remove.mockResolvedValue(0);
+
+      await expect(service.reprocess('article-id', 'user-id')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(mockRepo.save).not.toHaveBeenCalled();
+      expect(mockQueue.add).not.toHaveBeenCalled();
+    });
+
+    it('retries a crashed PROCESSING article when no job remains', async () => {
+      mockRepo.findById.mockResolvedValue(
+        makeArticle({ status: ArticleStatus.PROCESSING }),
+      );
+
+      await service.reprocess('article-id', 'user-id');
+
+      expect(mockQueue.remove).not.toHaveBeenCalled();
+      expect(mockQueue.add).toHaveBeenCalledOnce();
+    });
+  });
+
   describe('findAll()', () => {
+    beforeEach(() => {
+      mockPrisma.$transaction.mockResolvedValue([[], 0]);
+    });
+
     it('returns paginated articles without search', async () => {
       mockPrisma.$transaction.mockResolvedValue([[{ id: 'a' }], 1]);
 
@@ -285,6 +397,34 @@ describe('ArticlesService', () => {
       expect(result.hasMore).toBe(false);
       expect(result.total).toBeUndefined();
       expect(mockPrisma.article.findMany).not.toHaveBeenCalled();
+    });
+
+    it('filters by status when one is given', async () => {
+      await service.findAll('user-id', {
+        status: 'FAILED',
+        page: 1,
+        limit: 20,
+      });
+
+      const where = { userId: 'user-id', status: 'FAILED' };
+      expect(mockPrisma.article.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where }),
+      );
+      expect(mockPrisma.article.count).toHaveBeenCalledWith({ where });
+    });
+
+    // Filtering a fused ranking after the fact would break both the order and
+    // hasMore, so the combination is refused instead of silently ignored.
+    it('rejects status combined with search', async () => {
+      await expect(
+        service.findAll('user-id', {
+          search: 'postgres',
+          status: 'FAILED',
+          page: 1,
+          limit: 20,
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockRetriever.retrieve).not.toHaveBeenCalled();
     });
   });
 
