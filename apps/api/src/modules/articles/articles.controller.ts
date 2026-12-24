@@ -48,4 +48,11 @@ export class ArticlesController {
   delete(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.articlesService.delete(id, user.id);
   }
+
+  @Throttle({ default: RATE_LIMITS.aiArticleReprocess })
+  @Post(':id/reprocess')
+  @HttpCode(HttpStatus.ACCEPTED)
+  reprocess(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.articlesService.reprocess(id, user.id);
+  }
 }

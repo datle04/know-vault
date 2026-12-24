@@ -19,4 +19,6 @@ export const RATE_LIMITS = {
   /** AI cost protection. Tracked per user — cost is a per-account concern. */
   aiEvaluate: { ttl: DAY, limit: 50 },
   aiArticleSave: { ttl: DAY, limit: 100 },
+  /** Reprocessing runs the whole pipeline again, so it is an AI cost. */
+  aiArticleReprocess: { ttl: DAY, limit: 20 },
 };
