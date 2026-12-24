@@ -160,6 +160,18 @@ export class Article extends Entity {
     this._processingError = error;
   }
 
+  /** Back to the queue. A crashed PROCESSING run is retryable too: nothing is
+   *  working on it, the process that was died. */
+  markForRetry(): void {
+    if (this._status.isProcessed()) {
+      throw new Error(
+        `Cannot retry article: current status is ${this._status.toString()}`,
+      );
+    }
+    this._status = ArticleStatus.PENDING;
+    this._processingError = null;
+  }
+
   // Getters
   get title(): string {
     return this._title;

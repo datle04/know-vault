@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -127,22 +128,31 @@ export class ArticlesService {
   // Read side (CQRS-lite): direct Prisma, no entity hydration (see ADR-0006)
 
   async findAll(userId: string, query: ListArticlesQueryDto) {
-    const { page = 1, limit = 20, search } = query;
+    const { page = 1, limit = 20, search, status } = query;
     const offset = (page - 1) * limit;
 
     if (search) {
+      // The retriever ranks by relevance across every status; filtering its
+      // output afterwards would break both the ranking and hasMore.
+      if (status) {
+        throw new BadRequestException({
+          errorCode: 'ARTICLE_SEARCH_STATUS_UNSUPPORTED',
+        });
+      }
       return this.searchArticles(userId, search, limit, offset, page);
     }
 
+    const where = status ? { userId, status } : { userId };
+
     const [articles, total] = await this.prisma.$transaction([
       this.prisma.article.findMany({
-        where: { userId },
+        where,
         orderBy: { savedAt: 'desc' },
         take: limit,
         select: this.articleSelect(),
         skip: offset,
       }),
-      this.prisma.article.count({ where: { userId } }),
+      this.prisma.article.count({ where }),
     ]);
 
     return {
@@ -207,6 +217,7 @@ export class ArticlesService {
       readingTimeMin: true,
       language: true,
       processedAt: true,
+      processingError: true,
       aiCost: true,
       // content excluded by default - too large for list views
     };
@@ -243,5 +254,42 @@ export class ArticlesService {
       content: article.content,
       highlights: highlights.map(toHighlightResponse),
     };
+  }
+
+  async reprocess(id: string, userId: string) {
+    const article = await this.articles.findById(id);
+
+    if (!article || article.userId !== userId) {
+      throw new NotFoundException({ errorCode: 'ARTICLE_NOT_FOUND' });
+    }
+
+    // Throws when the article is already PROCESSED.
+    if (article.status.isProcessed()) {
+      throw new ConflictException({ errorCode: 'ARTICLE_ALREADY_PROCESSED' });
+    }
+    article.markForRetry();
+
+    // removeOnFail keeps the failed job, and jobId is the article id, so
+    // add() would be deduplicated against it and silently do nothing.
+    const stale = await this.queue.getJob(article.id);
+    if (stale) {
+      const removed = await this.queue.remove(article.id);
+      if (removed === 0) {
+        // remove() returns 0 only when the job is locked, i.e. running now.
+        throw new ConflictException({
+          errorCode: 'ARTICLE_PROCESSING_IN_FLIGHT',
+        });
+      }
+    }
+
+    await this.articles.save(article);
+
+    await this.queue.add(
+      'process-article',
+      { articleId: article.id, userId },
+      { ...PROCESS_ARTICLE_JOB_OPTIONS, jobId: article.id },
+    );
+
+    return this.toSummary(article);
   }
 }
