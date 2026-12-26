@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
+export type ArticleStatus = 'PENDING' | 'PROCESSING' | 'PROCESSED' | 'FAILED';
+
 // Types - match backend response shape
 export interface Article {
   id: string;
@@ -10,13 +12,22 @@ export interface Article {
   title: string;
   author: string | null;
   siteName: string | null;
-  status: 'PENDING' | 'PROCESSING' | 'PROCESSED' | 'FAILED';
+  status: ArticleStatus;
   savedAt: string;
   processedAt: string | null;
   wordCount: number;
   readingTimeMin: number;
   language: string;
   aiCost: number;
+  /** The provider's own message from the last failed run. Null once a run succeeds. */
+  processingError: string | null;
+}
+
+interface ArticleFilters {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: ArticleStatus;
 }
 
 export interface Highlight {
@@ -87,6 +98,16 @@ export function useSaveArticle() {
   return useMutation({
     mutationFn: (payload: SaveArticlePayload) =>
       api.post<Article>('/articles', payload).then((r) => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['articles'] });
+    },
+  });
+}
+
+export function useReprocessArticle() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.post(`/articles/${id}/reprocess`).then((r) => r.data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['articles'] });
     },
