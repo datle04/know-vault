@@ -3,19 +3,22 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useArticles } from '@/hooks/useArticles';
+import { ArticleStatus, useArticles } from '@/hooks/useArticles';
 import { ArticleStatusBadge } from '@/components/articles/ArticleStatusBadge';
+import { RetryArticleButton } from '@/components/articles/RetryArticleButton';
 
 export default function DashboardPage() {
   const t = useTranslations('articles.list');
 
   const [search, setSearch] = useState('');
   const [searchInput, setSearchInput] = useState('');
+  const [status, setStatus] = useState<ArticleStatus | undefined>(undefined);
 
   const { data, isLoading, isError } = useArticles({
     page: 1,
     limit: 20,
     ...(search ? { search } : {}),
+    ...(status ? { status } : {}),
   });
 
   const articles = data?.articles ?? [];
@@ -24,7 +27,14 @@ export default function DashboardPage() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    setStatus(undefined);
     setSearch(searchInput);
+  };
+
+  const selectStatus = (next: ArticleStatus | undefined) => {
+    setSearch('');
+    setSearchInput('');
+    setStatus(next);
   };
 
   return (
@@ -58,6 +68,23 @@ export default function DashboardPage() {
         />
       </form>
 
+      <div className="mb-6 flex gap-2">
+        {([undefined, 'FAILED'] as const).map((value) => (
+          <button
+            key={value ?? 'all'}
+            type="button"
+            onClick={() => selectStatus(value)}
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              status === value
+                ? 'bg-blue-600 text-white'
+                : 'border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800'
+            }`}
+          >
+            {t(value === 'FAILED' ? 'filterFailed' : 'filterAll')}
+          </button>
+        ))}
+      </div>
+
       {isLoading ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">{t('loading')}</p>
       ) : isError ? (
@@ -67,21 +94,28 @@ export default function DashboardPage() {
       ) : (
         <div className="space-y-3">
           {articles.map((article) => (
-            <Link
+            <div
               key={article.id}
-              href={`/dashboard/articles/${article.id}`}
-              className="block rounded-lg border border-gray-200 bg-white p-4 transition-colors hover:border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-gray-600"
+              className="rounded-lg border border-gray-200 bg-white p-4 transition-colors hover:border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-gray-600"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0 flex-1">
                   <h2 className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">
-                    {article.title}
+                    <Link
+                      href={`/dashboard/articles/${article.id}`}
+                      className="block truncate hover:underline"
+                    >
+                      {article.title}
+                    </Link>
                   </h2>
                   <p className="mt-0.5 truncate text-xs text-gray-400 dark:text-gray-500">
                     {article.url}
                   </p>
                 </div>
-                <ArticleStatusBadge status={article.status} />
+                <div className="flex shrink-0 items-center gap-2">
+                  <ArticleStatusBadge status={article.status} />
+                  {article.status !== 'PROCESSED' && <RetryArticleButton articleId={article.id} />}
+                </div>
               </div>
 
               <div className="mt-2 flex items-center gap-3 text-xs text-gray-400 dark:text-gray-500">
@@ -91,7 +125,18 @@ export default function DashboardPage() {
                 <span title={t('aiCostTooltip')}>${article.aiCost.toFixed(4)}</span>
                 <span>{new Date(article.savedAt).toLocaleDateString()}</span>
               </div>
-            </Link>
+
+              {article.processingError && (
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-xs text-gray-400 dark:text-gray-500">
+                    {t('errorDetails')}
+                  </summary>
+                  <pre className="mt-1 whitespace-pre-wrap break-words rounded bg-gray-50 p-2 text-xs text-red-700 dark:bg-gray-900 dark:text-red-400">
+                    {article.processingError}
+                  </pre>
+                </details>
+              )}
+            </div>
           ))}
         </div>
       )}

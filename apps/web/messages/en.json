@@ -43,7 +43,18 @@
       "error": "Could not load your library. Please try again.",
       "aiCostTooltip": "AI processing cost",
       "searchCount": "{count} results",
-      "searchCountMore": "{count}+ results"
+      "searchCountMore": "{count}+ results",
+      "filterAll": "All",
+      "filterFailed": "Failed",
+      "retry": "Retry",
+      "retrying": "Retrying…",
+      "errorDetails": "Error details"
+    },
+    "errors": {
+      "alreadyProcessed": "This article finished processing already.",
+      "processingInFlight": "This article is being processed right now. Wait for it to finish.",
+      "notFound": "This article no longer exists.",
+      "retryGeneric": "Could not queue the retry. Please try again."
     },
     "reader": {
       "loading": "Loading article...",
